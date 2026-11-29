@@ -13,56 +13,68 @@ import ArrowRightLIcon from '@bitrix24/b24icons-vue/outline/ArrowRightLIcon'
 <template>
   <div>
     <B24PageHero
-      title="Nuxt Starter Template"
-      description="A production-ready starter template powered by Bitrix24 UI. Go from idea to app in minutes."
+      title="Пробный урок без потерянных заявок"
+      description="Как языковая школа ведёт ученика от первого звонка до пробного занятия и записи в группу."
       :links="[
-        { label: 'Get started', to: 'https://b24-ui.bx-shef.by/docs/getting-started/installation/nuxt/', target: '_blank', color: 'air-secondary-accent-2', icon: PlayLIcon },
-        { label: 'Use this template', to: 'https://github.com/bx-shef/b24-ui-template-starter', target: '_blank', color: 'air-secondary-accent', icon: GitHubIcon, class: '[--ui-btn-icon-space:10px]' }
+        {
+          label: 'Посмотреть маршрут',
+          to: '#features',
+          color: 'air-secondary-accent-2',
+          icon: PlayLIcon
+        },
+        {
+          label: 'Открыть код',
+          to: 'https://github.com/bx-shef/b24-ui-template-starter',
+          target: '_blank',
+          color: 'air-secondary-accent',
+          icon: GitHubIcon,
+          class: '[--ui-btn-icon-space:10px]'
+        }
       ]"
     />
 
     <B24PageSection
       id="features"
-      title="A full-stack foundation for modern Vue apps"
-      description="Build on a robust starting point. This template provides everything you need to create production-ready applications with Bitrix24 UI's component system."
+      title="От звонка до первого занятия"
+      description="Шесть шагов администратора школы. У каждого обращения есть ответственный и следующее действие."
       :features="[
         {
           icon: RocketIcon,
-          title: 'Production-ready from day one',
-          description: 'Pre-configured with TypeScript, ESLint, Tailwind CSS, and Vite. Focus on building features, not setting up tooling.'
+          title: 'Принять обращение',
+          description: 'Запишите контакт и источник обращения в карточку ученика.'
         },
         {
           icon: PaletteIcon,
-          title: 'Beautiful by default',
-          description: 'Powered by Bitrix24 UI\'s design system with automatic dark mode, consistent spacing, and polished components that look great out of the box.'
+          title: 'Уточнить цель',
+          description: 'Уточните уровень, формат и удобное время занятий.'
         },
         {
           icon: TaskIcon,
-          title: 'Lightning fast',
-          description: 'Optimized with Vite\'s blazing fast HMR, automatic code splitting, and tree-shaking. Your users will love the speed.'
+          title: 'Предложить время',
+          description: 'Сверьте свободные окна и предложите два варианта.'
         },
         {
           icon: AppsIcon,
-          title: '100+ components included',
-          description: 'Access Bitrix24 UI\'s comprehensive component library. From forms to navigation, everything is accessible, responsive, and customizable.'
+          title: 'Закрепить преподавателя',
+          description: 'Внесите встречу в календарь и отправьте подтверждение.'
         },
         {
           icon: CodeIcon,
-          title: 'Developer experience first',
-          description: 'Auto-imports, hot module replacement, TypeScript support, and Vue DevTools integration. Write less boilerplate and ship more features.'
+          title: 'Зафиксировать результат',
+          description: 'После урока сохраните рекомендации преподавателя.'
         },
         {
           icon: ShieldCheckedIcon,
-          title: 'Built for scale',
-          description: 'Enterprise-ready architecture with proper error handling, and security best practices built-in.'
+          title: 'Подобрать группу',
+          description: 'Согласуйте график и дату следующего занятия.'
         }
       ]"
     />
 
     <B24PageSection>
       <B24PageCard
-        title="Starting a new Nuxt app?"
-        description="Join the community of developers building with Nuxt and Bitrix UI. Use the ready‑made starter template. Build and ship faster."
+        title="Как устроена онлайн-запись?"
+        description="Откройте описание онлайн-записи в Битрикс24: услуги, расписание и загрузка сотрудников."
         variant="tinted-alt"
         :b24ui="{
           title: 'sm:text-5xl',
@@ -72,8 +84,8 @@ import ArrowRightLIcon from '@bitrix24/b24icons-vue/outline/ArrowRightLIcon'
         <template #footer>
           <div class="flex flex-wrap items-center gap-4 mt-2">
             <B24Button
-              label="Start building"
-              to="https://b24-ui.bx-shef.by/docs/getting-started/installation/nuxt/"
+              label="Онлайн-запись в Битрикс24"
+              to="https://www.bitrix24.ru/features/crm/booking/"
               target="_blank"
               color="air-boost"
             >
@@ -82,12 +94,8 @@ import ArrowRightLIcon from '@bitrix24/b24icons-vue/outline/ArrowRightLIcon'
               </template>
             </B24Button>
 
-            <B24Link
-              to="https://github.com/bx-shef/b24-ui-template-starter"
-              target="_blank"
-              is-action
-            >
-              View on GitHub
+            <B24Link to="https://github.com/bx-shef/b24-ui-template-starter" target="_blank" is-action>
+              Исходный код
             </B24Link>
           </div>
         </template>

@@ -1,11 +1,12 @@
-@import "tailwindcss" theme(static);
-@import "@bxshefby/b24ui-nuxt";
+@import 'tailwindcss' theme(static);
+@import '@bxshefby/b24ui-nuxt';
 
 /**
  * Custom bg
  */
 @layer base {
-  .light, :root {
+  .light,
+  :root {
     --air-theme-bg-color: #ffffff;
   }
 
@@ -16,4 +17,10 @@
 
 @theme static {
   --ui-container: 80rem;
+}
+
+[id='features'] h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.1;
+  text-wrap: balance;
 }
