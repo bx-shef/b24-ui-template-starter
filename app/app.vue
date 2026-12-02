@@ -18,7 +18,7 @@ const tgLink = computed(() => {
 
 <template>
   <B24App :locale="ru">
-    <B24Header :b24ui="{ container: 'max-[380px]:gap-1 max-[380px]:px-2' }">
+    <B24Header :toggle="false" :b24ui="{ container: 'max-[380px]:gap-1 max-[380px]:px-2' }">
       <template #left>
         <NuxtLink to="/" class="flex items-center gap-2 text-(--ui-color-base-1)">
           <span class="font-bold">Классная комната</span>
