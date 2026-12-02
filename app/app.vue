@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { sourceUrl } from './utils/starterResources'
 import { ru } from '@bxshefby/b24ui-nuxt/locale'
-import GitHubIcon from '@bitrix24/b24icons-vue/social/GitHubIcon'
-import Bitrix24Icon from '@bitrix24/b24icons-vue/common-service/Bitrix24Icon'
 const route = useRoute()
 const canonical = computed(() => new URL(route.path, 'https://starter.templates.bx-shef.by').href)
 useHead(() => ({ link: [{ rel: 'canonical', href: canonical.value }] }))
@@ -27,7 +25,7 @@ useSeoMeta({ ogUrl: () => canonical.value })
           target="_blank"
           aria-label="GitHub"
           color="air-tertiary-no-accent"
-          :icon="GitHubIcon"
+          icon="i-bx24-social-github"
           size="sm"
         />
       </template>
@@ -37,7 +35,7 @@ useSeoMeta({ ogUrl: () => canonical.value })
       <NuxtPage />
     </B24Main>
 
-    <B24Separator :icon="Bitrix24Icon" />
+    <B24Separator icon="i-bx24-common-service-bitrix24" />
 
     <B24Footer>
       <template #left>
@@ -48,7 +46,7 @@ useSeoMeta({ ogUrl: () => canonical.value })
       <template #right>
         <TemplateTools />
         <B24Button
-          :icon="GitHubIcon"
+          icon="i-bx24-social-github"
           color="air-tertiary-no-accent"
           aria-label="GitHub"
           :to="sourceUrl"

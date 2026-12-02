@@ -1,12 +1,4 @@
 <script setup lang="ts">
-import GitHubIcon from '@bitrix24/b24icons-vue/social/GitHubIcon'
-import RocketIcon from '@bitrix24/b24icons-vue/main/RocketIcon'
-import PaletteIcon from '@bitrix24/b24icons-vue/outline/PaletteIcon'
-import SpeedMeterIcon from '@bitrix24/b24icons-vue/outline/SpeedMeterIcon'
-import AppsIcon from '@bitrix24/b24icons-vue/solid/AppsIcon'
-import CodeIcon from '@bitrix24/b24icons-vue/common-service/CodeIcon'
-import ShieldCheckedIcon from '@bitrix24/b24icons-vue/outline/ShieldCheckedIcon'
-import ArrowRightLIcon from '@bitrix24/b24icons-vue/outline/ArrowRightLIcon'
 import { installGuide, sourceUrl } from '../utils/starterResources'
 </script>
 
@@ -20,13 +12,14 @@ import { installGuide, sourceUrl } from '../utils/starterResources'
         color: 'air-primary',
         to: installGuide,
         target: '_blank',
-        icon: ArrowRightLIcon,
+        icon: 'i-bx24-outline-arrow-right-l',
+        b24ui: { leadingIcon: 'order-last' },
         size: 'xl'
       }, {
         label: 'Использовать шаблон',
         to: sourceUrl,
         target: '_blank',
-        icon: GitHubIcon,
+        icon: 'i-bx24-social-github',
         size: 'xl',
         color: 'air-secondary'
       }]"
@@ -37,27 +30,27 @@ import { installGuide, sourceUrl } from '../utils/starterResources'
       title="Всё для разработки на Nuxt"
       description="Шаблон объединяет инструменты разработки и компоненты Bitrix24 UI для приложений на Nuxt."
       :features="[{
-        icon: RocketIcon,
+        icon: 'i-bx24-main-rocket',
         title: 'Готовое окружение',
         description: 'TypeScript, ESLint и Tailwind CSS уже настроены. После установки можно сразу писать код.'
       }, {
-        icon: PaletteIcon,
+        icon: 'i-bx24-outline-palette',
         title: 'Единый стиль',
         description: 'Компоненты Bitrix24 UI используют общие отступы и цвета. Светлая и тёмная темы переключаются в шапке.'
       }, {
-        icon: SpeedMeterIcon,
+        icon: 'i-bx24-outline-speed-meter',
         title: 'Быстрая загрузка',
         description: 'Nuxt поддерживает серверный рендеринг, генерацию статических страниц и автоматическое разделение кода.'
       }, {
-        icon: AppsIcon,
+        icon: 'i-bx24-solid-apps',
         title: 'Библиотека компонентов',
         description: 'Используйте готовые формы, навигацию и адаптивные блоки страниц. Цвета и оформление задаются через тему.'
       }, {
-        icon: CodeIcon,
+        icon: 'i-bx24-common-service-code',
         title: 'Инструменты разработчика',
         description: 'Автоимпорты, горячее обновление модулей и проверка типов ускоряют работу над приложением.'
       }, {
-        icon: ShieldCheckedIcon,
+        icon: 'i-bx24-outline-shield-checked',
         title: 'Основа для роста',
         description: 'Добавляйте страницы и серверные обработчики по мере роста приложения. Nuxt управляет маршрутами, обработкой ошибок и метаданными.'
       }]"
@@ -72,13 +65,14 @@ import { installGuide, sourceUrl } from '../utils/starterResources'
           label: 'Начать разработку',
           to: installGuide,
           target: '_blank',
-          icon: ArrowRightLIcon,
+          icon: 'i-bx24-outline-arrow-right-l',
+          b24ui: { leadingIcon: 'order-last' },
           color: 'air-primary'
         }, {
           label: 'Открыть на GitHub',
           to: sourceUrl,
           target: '_blank',
-          icon: GitHubIcon,
+          icon: 'i-bx24-social-github',
           color: 'air-secondary'
         }]"
       />
