@@ -1,0 +1,8 @@
+# Стартовый шаблон Nuxt · Bitrix24 UI
+
+Готовая основа приложения на Nuxt и Bitrix24 UI. Собирайте быстрые и доступные интерфейсы из компонентов библиотеки.
+
+- [Демонстрация](https://starter.templates.bx-shef.by/)
+- [Установка для Nuxt](https://b24-ui.bx-shef.by/docs/getting-started/installation/nuxt/)
+- [Репозиторий](https://github.com/bx-shef/b24-ui-template-starter)
+- [Исходный Starter для Nuxt UI](https://github.com/nuxt-ui-templates/starter/tree/18e94548e88e95ad00f3d13c1450e3b7e22cd89d)

@@ -1,19 +1,81 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-
-const confirmed = ref(false)
+import { installGuide, sourceUrl } from '../utils/starterResources'
 </script>
 
 <template>
-  <B24Container class="grid gap-4 py-8 text-(--ui-color-base-0)">
-    <h1 class="text-3xl font-bold">
-      Первый экран приложения
-    </h1>
-    <B24Card>
-      <B24Button label="Проверить действие" @click="confirmed = true" />
-      <p v-if="confirmed" class="mt-2" role="status">
-        Действие выполнено в демонстрационном режиме.
-      </p>
-    </B24Card>
-  </B24Container>
+  <div>
+    <B24PageHero
+      title="Стартовый шаблон Nuxt"
+      description="Готовая основа приложения на Nuxt и Bitrix24 UI. Собирайте быстрые и доступные интерфейсы из компонентов библиотеки."
+      :links="[{
+        label: 'Начать работу',
+        color: 'air-primary',
+        to: installGuide,
+        target: '_blank',
+        icon: 'i-bx24-outline-arrow-right-l',
+        b24ui: { leadingIcon: 'order-last' },
+        size: 'xl'
+      }, {
+        label: 'Использовать шаблон',
+        to: sourceUrl,
+        target: '_blank',
+        icon: 'i-bx24-social-github',
+        size: 'xl',
+        color: 'air-secondary'
+      }]"
+    />
+
+    <B24PageSection
+      id="features"
+      title="Всё для разработки на Nuxt"
+      description="Шаблон объединяет инструменты разработки и компоненты Bitrix24 UI для приложений на Nuxt."
+      :features="[{
+        icon: 'i-bx24-main-rocket',
+        title: 'Готовое окружение',
+        description: 'TypeScript, ESLint и Tailwind CSS уже настроены. После установки можно сразу писать код.'
+      }, {
+        icon: 'i-bx24-outline-palette',
+        title: 'Единый стиль',
+        description: 'Компоненты Bitrix24 UI используют общие отступы и цвета. Светлая и тёмная темы переключаются в шапке.'
+      }, {
+        icon: 'i-bx24-outline-speed-meter',
+        title: 'Быстрая загрузка',
+        description: 'Nuxt поддерживает серверный рендеринг, генерацию статических страниц и автоматическое разделение кода.'
+      }, {
+        icon: 'i-bx24-solid-apps',
+        title: 'Библиотека компонентов',
+        description: 'Используйте готовые формы, навигацию и адаптивные блоки страниц. Цвета и оформление задаются через тему.'
+      }, {
+        icon: 'i-bx24-common-service-code',
+        title: 'Инструменты разработчика',
+        description: 'Автоимпорты, горячее обновление модулей и проверка типов ускоряют работу над приложением.'
+      }, {
+        icon: 'i-bx24-outline-shield-checked',
+        title: 'Основа для роста',
+        description: 'Добавляйте страницы и серверные обработчики по мере роста приложения. Nuxt управляет маршрутами, обработкой ошибок и метаданными.'
+      }]"
+    />
+
+    <B24PageSection>
+      <B24PageCTA
+        title="Готовы создать приложение на Nuxt?"
+        description="Откройте инструкцию по установке Bitrix24 UI или возьмите за основу код этого шаблона."
+        variant="tinted-alt"
+        :links="[{
+          label: 'Начать разработку',
+          to: installGuide,
+          target: '_blank',
+          icon: 'i-bx24-outline-arrow-right-l',
+          b24ui: { leadingIcon: 'order-last' },
+          color: 'air-primary'
+        }, {
+          label: 'Открыть на GitHub',
+          to: sourceUrl,
+          target: '_blank',
+          icon: 'i-bx24-social-github',
+          color: 'air-secondary'
+        }]"
+      />
+    </B24PageSection>
+  </div>
 </template>
