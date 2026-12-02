@@ -1,5 +1,6 @@
 <template>
   <B24DropdownMenu
+    v-slot="{ open }"
     :modal="false"
     :items="[
       {
@@ -56,6 +57,14 @@
         type: 'separator'
       },
       {
+        label: 'Portfolio · Nuxt UI',
+        to: 'https://portfolio-template.nuxt.dev/'
+      },
+      {
+        label: 'Changelog · Nuxt UI',
+        to: 'https://changelog-template.nuxt.dev/'
+      },
+      {
         label: 'B24 UI',
         to: 'https://b24-ui.bx-shef.by/',
         target: '_blank'
@@ -74,6 +83,6 @@
     :content="{ align: 'start', side: 'bottom', sideOffset: 4 }"
     :b24ui="{ content: 'w-[200px]', viewport: 'w-[200px]' }"
   >
-    <B24Button label="Шаблоны" use-dropdown class="truncate" />
+    <B24Button label="Starter" aria-label="Starter — шаблоны" size="xs" use-dropdown class="truncate rounded-full" :active="open" />
   </B24DropdownMenu>
 </template>

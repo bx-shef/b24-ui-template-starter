@@ -1,12 +1,12 @@
-# Классная комната · Пробный урок без потерянных заявок
+# Стартовый шаблон Nuxt · Bitrix24 UI
 
-Как языковая школа ведёт ученика от первого звонка до пробного занятия и записи в группу.
+Готовая основа приложения на Nuxt и Bitrix24 UI. Собирайте быстрые и доступные интерфейсы из компонентов библиотеки.
 
-[Открыть демо](https://starter.templates.bx-shef.by/) · [Возможность Битрикс24: Онлайн-запись](https://www.bitrix24.ru/features/crm/booking/)
+[Открыть демо](https://starter.templates.bx-shef.by/) · [Установка Bitrix24 UI](https://b24-ui.bx-shef.by/docs/getting-started/installation/nuxt/)
 
-## Что попробовать
+## Страница
 
-Откройте маршрут администратора, пройдите шесть шагов и выберите время для пробного урока. После подтверждения карточка покажет время занятия и следующее действие администратора. Запись учебная и действует до перезагрузки.
+В первом экране и в заключительном блоке доступны инструкция по установке и исходный код. Между ними — шесть возможностей шаблона. В шапке можно переключить тему и перейти к другим шаблонам.
 
 ## Запуск
 
@@ -32,7 +32,7 @@ Production-сервер запускается командой `node .output/se
 
 [Вся страница на компьютере](screenshots/desktop-full.png) · [Вся страница на телефоне](screenshots/mobile-full.png)
 
-![Пробный урок без потерянных заявок](screenshots/desktop.png)
+![Стартовый шаблон Nuxt](screenshots/desktop.png)
 
 [Мобильный экран](screenshots/mobile.png) · [Описание для поисковых ассистентов](https://starter.templates.bx-shef.by/llms.txt)
 
@@ -40,7 +40,7 @@ Production-сервер запускается командой `node .output/se
 
 [Исходный шаблон](https://github.com/nuxt-ui-templates/starter/tree/18e94548e88e95ad00f3d13c1450e3b7e22cd89d) · [Исходный шаблон](https://github.com/bitrix24/starter-b24ui/tree/47045f3bc945dfb635df88b12446c8769bd5d925)
 
-[Дело и слово](https://starter-vue.templates.bx-shef.by/) · [Лавка заказов](https://dashboard.templates.bx-shef.by/) · [Контур мебели](https://dashboard-vue.templates.bx-shef.by/) · [Смена](https://docs.templates.bx-shef.by/) · [Форма дерева](https://landing.templates.bx-shef.by/) · [Маршрут](https://saas.templates.bx-shef.by/) · [Стол сервиса](https://chat.templates.bx-shef.by/) · [Методическая](https://chat-vue.templates.bx-shef.by/) · [Бригада](https://calendar.templates.bx-shef.by/) · [Практика](https://editor.templates.bx-shef.by/)
+[Starter Vue](https://starter-vue.templates.bx-shef.by/) · [Dashboard](https://dashboard.templates.bx-shef.by/) · [Dashboard Vue](https://dashboard-vue.templates.bx-shef.by/) · [Docs](https://docs.templates.bx-shef.by/) · [Landing](https://landing.templates.bx-shef.by/) · [SaaS](https://saas.templates.bx-shef.by/) · [Chat](https://chat.templates.bx-shef.by/) · [Chat Vue](https://chat-vue.templates.bx-shef.by/) · [Calendar](https://calendar.templates.bx-shef.by/) · [Editor](https://editor.templates.bx-shef.by/)
 
 [UI](https://b24-ui.bx-shef.by/) · [JS SDK](https://b24-js-sdk.bx-shef.by/) · [Icons](https://b24-icons.bx-shef.by/)
 

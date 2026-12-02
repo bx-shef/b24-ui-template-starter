@@ -1,154 +1,87 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { installGuide, sourceUrl, startupCommands } from '../utils/starterResources'
 import GitHubIcon from '@bitrix24/b24icons-vue/social/GitHubIcon'
 import RocketIcon from '@bitrix24/b24icons-vue/main/RocketIcon'
 import PaletteIcon from '@bitrix24/b24icons-vue/outline/PaletteIcon'
-import TaskIcon from '@bitrix24/b24icons-vue/button/TaskIcon'
+import SpeedMeterIcon from '@bitrix24/b24icons-vue/outline/SpeedMeterIcon'
 import AppsIcon from '@bitrix24/b24icons-vue/solid/AppsIcon'
 import CodeIcon from '@bitrix24/b24icons-vue/common-service/CodeIcon'
 import ShieldCheckedIcon from '@bitrix24/b24icons-vue/outline/ShieldCheckedIcon'
 import ArrowRightLIcon from '@bitrix24/b24icons-vue/outline/ArrowRightLIcon'
-const slots = ['Вторник · 18:00', 'Четверг · 19:00']
-const selected = ref('')
-const booked = ref(false)
-function bookLesson() {
-  if (!selected.value || booked.value) return
-  booked.value = true
-  document.dispatchEvent(
-    new CustomEvent('template-action', { detail: { name: 'demo_lesson_flow_complete' } })
-  )
-}
+import { installGuide, sourceUrl } from '../utils/starterResources'
 </script>
 
 <template>
   <div>
     <B24PageHero
-      :b24ui="{ container: 'py-14 sm:py-20 lg:py-28', title: 'mx-auto max-w-4xl text-balance max-[380px]:text-5xl' }"
-      title="Пробный урок без потерянных заявок"
-      description="Как языковая школа ведёт ученика от первого звонка до пробного занятия и записи в группу."
-      :links="[
-        {
-          label: 'Посмотреть маршрут',
-          to: '#features',
-          color: 'air-primary',
-          icon: ArrowRightLIcon
-        },
-        {
-          label: 'Установка Bitrix24 UI в Nuxt',
-          to: installGuide,
-          target: '_blank',
-          color: 'air-secondary'
-        },
-        {
-          label: 'Открыть код',
-          to: sourceUrl,
-          target: '_blank',
-          color: 'air-tertiary-no-accent',
-          icon: GitHubIcon
-        }
-      ]"
+      title="Стартовый шаблон Nuxt"
+      description="Готовая основа приложения на Nuxt и Bitrix24 UI. Собирайте быстрые и доступные интерфейсы из компонентов библиотеки."
+      :links="[{
+        label: 'Начать работу',
+        color: 'air-primary',
+        to: installGuide,
+        target: '_blank',
+        icon: ArrowRightLIcon,
+        size: 'xl'
+      }, {
+        label: 'Использовать шаблон',
+        to: sourceUrl,
+        target: '_blank',
+        icon: GitHubIcon,
+        size: 'xl',
+        color: 'air-secondary'
+      }]"
     />
 
     <B24PageSection
       id="features"
-      title="От звонка до первого занятия"
-      description="Шесть шагов администратора школы. У каждого обращения есть ответственный и следующее действие."
-      :features="[
-        {
-          icon: RocketIcon,
-          title: 'Принять обращение',
-          description: 'Запишите контакт и источник обращения в карточку ученика.'
-        },
-        {
-          icon: PaletteIcon,
-          title: 'Уточнить цель',
-          description: 'Уточните уровень, формат и удобное время занятий.'
-        },
-        {
-          icon: TaskIcon,
-          title: 'Предложить время',
-          description: 'Сверьте свободные окна и предложите два варианта.'
-        },
-        {
-          icon: AppsIcon,
-          title: 'Закрепить преподавателя',
-          description: 'Внесите встречу в календарь и отправьте подтверждение.'
-        },
-        {
-          icon: CodeIcon,
-          title: 'Зафиксировать результат',
-          description: 'После урока сохраните рекомендации преподавателя.'
-        },
-        {
-          icon: ShieldCheckedIcon,
-          title: 'Подобрать группу',
-          description: 'Согласуйте график и дату следующего занятия.'
-        }
-      ]"
+      title="Всё для разработки на Nuxt"
+      description="Шаблон объединяет инструменты разработки и компоненты Bitrix24 UI для приложений на Nuxt."
+      :features="[{
+        icon: RocketIcon,
+        title: 'Готовое окружение',
+        description: 'TypeScript, ESLint и Tailwind CSS уже настроены. После установки можно сразу писать код.'
+      }, {
+        icon: PaletteIcon,
+        title: 'Единый стиль',
+        description: 'Компоненты Bitrix24 UI используют общие отступы и цвета. Светлая и тёмная темы переключаются в шапке.'
+      }, {
+        icon: SpeedMeterIcon,
+        title: 'Быстрая загрузка',
+        description: 'Nuxt поддерживает серверный рендеринг, генерацию статических страниц и автоматическое разделение кода.'
+      }, {
+        icon: AppsIcon,
+        title: 'Библиотека компонентов',
+        description: 'Используйте готовые формы, навигацию и адаптивные блоки страниц. Цвета и оформление задаются через тему.'
+      }, {
+        icon: CodeIcon,
+        title: 'Инструменты разработчика',
+        description: 'Автоимпорты, горячее обновление модулей и проверка типов ускоряют работу над приложением.'
+      }, {
+        icon: ShieldCheckedIcon,
+        title: 'Основа для роста',
+        description: 'Добавляйте страницы и серверные обработчики по мере роста приложения. Nuxt управляет маршрутами, обработкой ошибок и метаданными.'
+      }]"
     />
 
     <B24PageSection>
       <B24PageCTA
-        title="Запишите ученика на пробный урок"
-        description="Ученик выбрал разговорный английский. Администратор уже уточнил уровень и формат. Осталось выбрать учебное время и подтвердить запись."
+        title="Готовы создать приложение на Nuxt?"
+        description="Откройте инструкцию по установке Bitrix24 UI или возьмите за основу код этого шаблона."
         variant="tinted-alt"
-      >
-        <template #body>
-          <B24RadioGroup
-            v-model="selected"
-            :items="slots"
-            :disabled="booked"
-            legend="Свободные занятия"
-            class="mx-auto max-w-sm text-start"
-          />
-          <p v-if="booked" role="status" class="mt-4">
-            Пробный урок записан: {{ selected }}. В карточке следующий шаг — напомнить ученику о занятии.
-          </p>
-        </template>
-        <template #links>
-          <B24Button
-            label="Подтвердить запись"
-            color="air-primary"
-            :disabled="!selected || booked"
-            @click="bookLesson"
-          />
-          <B24Button
-            label="Онлайн-запись в Битрикс24"
-            to="https://www.bitrix24.ru/features/crm/booking/"
-            color="air-secondary"
-          />
-        </template>
-      </B24PageCTA>
-    </B24PageSection>
-
-    <B24PageSection>
-      <B24PageCTA
-        title="Запустите шаблон локально"
-        description="Для запуска нужны Node.js 24 и npm. Выполните команды в терминале. Для демо не нужен портал."
-        variant="tinted-alt"
-        :links="[
-          {
-            label: 'Установка Bitrix24 UI в Nuxt',
-            to: installGuide,
-            target: '_blank',
-            color: 'air-primary'
-          },
-          {
-            label: 'Исходный код шаблона',
-            to: sourceUrl,
-            target: '_blank',
-            color: 'air-secondary',
-            icon: GitHubIcon
-          }
-        ]"
-      >
-        <template #body>
-          <pre
-            class="mx-auto w-fit max-w-full whitespace-pre-wrap wrap-anywhere rounded-lg bg-(--ui-color-bg-content-secondary) px-4 py-3 text-left text-sm"
-          ><code>{{ startupCommands }}</code></pre>
-        </template>
-      </B24PageCTA>
+        :links="[{
+          label: 'Начать разработку',
+          to: installGuide,
+          target: '_blank',
+          icon: ArrowRightLIcon,
+          color: 'air-primary'
+        }, {
+          label: 'Открыть на GitHub',
+          to: sourceUrl,
+          target: '_blank',
+          icon: GitHubIcon,
+          color: 'air-secondary'
+        }]"
+      />
     </B24PageSection>
   </div>
 </template>
