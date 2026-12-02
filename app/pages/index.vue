@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { installGuide, sourceUrl, startupCommands } from '../utils/starterResources'
 import GitHubIcon from '@bitrix24/b24icons-vue/social/GitHubIcon'
 import RocketIcon from '@bitrix24/b24icons-vue/main/RocketIcon'
 import PaletteIcon from '@bitrix24/b24icons-vue/outline/PaletteIcon'
@@ -34,10 +35,16 @@ function bookLesson() {
           icon: ArrowRightLIcon
         },
         {
-          label: 'Открыть код',
-          to: 'https://github.com/bx-shef/b24-ui-template-starter',
+          label: 'Установка Bitrix24 UI в Nuxt',
+          to: installGuide,
           target: '_blank',
-          color: 'air-secondary',
+          color: 'air-secondary'
+        },
+        {
+          label: 'Открыть код',
+          to: sourceUrl,
+          target: '_blank',
+          color: 'air-tertiary-no-accent',
           icon: GitHubIcon
         }
       ]"
@@ -111,6 +118,35 @@ function bookLesson() {
             to="https://www.bitrix24.ru/features/crm/booking/"
             color="air-secondary"
           />
+        </template>
+      </B24PageCTA>
+    </B24PageSection>
+
+    <B24PageSection>
+      <B24PageCTA
+        title="Запустите шаблон локально"
+        description="Для запуска нужны Node.js 24 и npm. Выполните команды в терминале. Для демо не нужен портал."
+        variant="tinted-alt"
+        :links="[
+          {
+            label: 'Установка Bitrix24 UI в Nuxt',
+            to: installGuide,
+            target: '_blank',
+            color: 'air-primary'
+          },
+          {
+            label: 'Исходный код шаблона',
+            to: sourceUrl,
+            target: '_blank',
+            color: 'air-secondary',
+            icon: GitHubIcon
+          }
+        ]"
+      >
+        <template #body>
+          <pre
+            class="mx-auto w-fit max-w-full whitespace-pre-wrap wrap-anywhere rounded-lg bg-(--ui-color-bg-content-secondary) px-4 py-3 text-left text-sm"
+          ><code>{{ startupCommands }}</code></pre>
         </template>
       </B24PageCTA>
     </B24PageSection>
