@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { installGuide, sourceUrl } from '../utils/starterResources'
+import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
 </script>
 
 <template>
@@ -16,8 +16,8 @@ import { installGuide, sourceUrl } from '../utils/starterResources'
         b24ui: { leadingIcon: 'order-last' },
         size: 'xl'
       }, {
-        label: 'Использовать шаблон',
-        to: sourceUrl,
+        label: 'Создать форк',
+        to: forkUrl,
         target: '_blank',
         icon: 'i-bx24-social-github',
         size: 'xl',

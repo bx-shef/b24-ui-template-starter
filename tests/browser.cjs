@@ -33,6 +33,9 @@ async function verify(browser, width, colorScheme) {
     await page.getByRole('menuitem', { name: 'Dashboard', exact: true }).waitFor()
     await page.keyboard.press('Escape')
     assert.equal(await page.locator('#features [data-slot=features] > li').count(), 6)
+    const fork = page.getByRole('link', { name: 'Создать форк', exact: true })
+    assert.equal(await fork.getAttribute('href'), 'https://github.com/bx-shef/b24-ui-template-starter/fork')
+    assert.equal(await fork.getAttribute('target'), '_blank')
     assert.deepEqual(errors, [])
     console.log('PASS', width, colorScheme)
   } finally {
