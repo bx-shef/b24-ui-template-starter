@@ -83,6 +83,6 @@
     :content="{ align: 'start', side: 'bottom', sideOffset: 4 }"
     :b24ui="{ content: 'w-[200px]', viewport: 'w-[200px]' }"
   >
-    <B24Button label="Starter" aria-label="Starter — шаблоны" size="xs" use-dropdown class="truncate rounded-full" :active="open" />
+    <B24Button label="Starter" aria-label="Starter — шаблоны" size="xs" trailing-icon="i-bx24-outline-chevron-down-l" class="truncate rounded-full" :active="open" />
   </B24DropdownMenu>
 </template>

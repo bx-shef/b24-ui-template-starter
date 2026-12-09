@@ -30,6 +30,9 @@
     "@mapbox/node-pre-gyp": {
       "tar": "8.1.0"
     },
-    "minimatch": "11.0.10"
+    "readdir-glob": {
+      "minimatch": "11.0.10"
+    },
+    "@bxshefby/icons-json": "$@bxshefby/icons-json"
   }
 }

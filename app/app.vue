@@ -35,7 +35,7 @@ useSeoMeta({ ogUrl: () => canonical.value })
       <NuxtPage />
     </B24Main>
 
-    <B24Separator icon="i-bx24-common-service-bitrix24" />
+    <B24Separator icon="i-bx24-file-type-nuxt" />
 
     <B24Footer>
       <template #left>
