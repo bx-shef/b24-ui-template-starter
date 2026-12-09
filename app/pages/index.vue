@@ -30,7 +30,7 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
       title="Всё для разработки на Nuxt"
       description="Шаблон объединяет инструменты разработки и компоненты Bitrix24 UI для приложений на Nuxt."
       :features="[{
-        icon: 'i-bx24-main-rocket',
+        icon: 'i-bx24-outline-rocket',
         title: 'Готовое окружение',
         description: 'TypeScript, ESLint и Tailwind CSS уже настроены. После установки можно сразу писать код.'
       }, {
@@ -38,15 +38,15 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
         title: 'Единый стиль',
         description: 'Компоненты Bitrix24 UI используют общие отступы и цвета. Светлая и тёмная темы переключаются в шапке.'
       }, {
-        icon: 'i-bx24-outline-speed-meter',
+        icon: 'i-bx24-outline-stress',
         title: 'Быстрая загрузка',
         description: 'Nuxt поддерживает серверный рендеринг, генерацию статических страниц и автоматическое разделение кода.'
       }, {
-        icon: 'i-bx24-solid-apps',
+        icon: 'i-bx24-outline-apps',
         title: 'Библиотека компонентов',
         description: 'Используйте готовые формы, навигацию и адаптивные блоки страниц. Цвета и оформление задаются через тему.'
       }, {
-        icon: 'i-bx24-common-service-code',
+        icon: 'i-bx24-outline-developer-resources',
         title: 'Инструменты разработчика',
         description: 'Автоимпорты, горячее обновление модулей и проверка типов ускоряют работу над приложением.'
       }, {
