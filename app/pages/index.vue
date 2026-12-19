@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import StarterCodePanel from '../components/StarterCodePanel.vue'
 import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
 </script>
 
 <template>
   <div>
     <B24PageHero
+      orientation="horizontal"
+      :b24ui="{ wrapper: 'min-w-0' }"
       title="Стартовый шаблон Nuxt"
       description="Готовая основа приложения на Nuxt и Bitrix24 UI. Собирайте быстрые и доступные интерфейсы из компонентов библиотеки."
       :links="[{
@@ -23,7 +26,9 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
         size: 'xl',
         color: 'air-secondary'
       }]"
-    />
+    >
+      <StarterCodePanel />
+    </B24PageHero>
 
     <B24PageSection
       id="features"
