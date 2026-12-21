@@ -7,6 +7,9 @@
     "node": "^24.0.0"
   },
   "scripts": {
+    "site-files": "node scripts/site-files.mjs",
+    "prebuild": "npm run site-files",
+    "build:pwa": "npm run site-files && nuxt generate && node scripts/pwa.mjs .output/public",
     "dev": "nuxt dev",
     "build": "nuxt build",
     "typecheck": "nuxt typecheck",
