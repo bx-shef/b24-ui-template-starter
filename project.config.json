@@ -1,0 +1,57 @@
+{
+  "name": "B24 UI",
+  "logo": "",
+  "documentationLabel": "Документация",
+  "documentation": [
+    {
+      "label": "B24 UI",
+      "href": "https://b24-ui.bx-shef.by/"
+    },
+    {
+      "label": "JS SDK",
+      "href": "https://b24-js-sdk.bx-shef.by/"
+    },
+    {
+      "label": "Иконки",
+      "href": "https://b24-icons.bx-shef.by/"
+    },
+    {
+      "label": "REST API",
+      "href": "https://apidocs.bitrix24.ru/"
+    }
+  ],
+  "showTemplateMenu": true,
+  "showTemplateTools": true,
+  "footer": {
+    "columns": [
+      {
+        "title": "",
+        "lines": [],
+        "links": []
+      }
+    ],
+    "copyright": "Создано на Bitrix24 UI",
+    "separatorIcon": ""
+  },
+  "analytics": {
+    "ga4": "",
+    "metrika": ""
+  },
+  "assets": {
+    "favicon": "/favicon.ico",
+    "appleTouchIcon": "/apple-touch-icon.png",
+    "ogImage": "/og.png",
+    "icon192": "/icon-192.png",
+    "icon512": "/icon-512.png"
+  },
+  "pwa": {
+    "shortName": "Starter",
+    "themeColor": "#ffffff",
+    "backgroundColor": "#ffffff",
+    "offlineRoutes": ["/"]
+  },
+  "title": "Стартовый шаблон Nuxt · Bitrix24 UI",
+  "description": "Готовая основа приложения на Nuxt и Bitrix24 UI. Собирайте быстрые и доступные интерфейсы из компонентов библиотеки.",
+  "siteUrl": "https://starter.templates.bx-shef.by",
+  "repositoryUrl": "https://github.com/bx-shef/b24-ui-template-starter"
+}
