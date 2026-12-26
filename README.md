@@ -29,7 +29,7 @@
 ## Локальный запуск
 
 ```sh
-git clone https://github.com/bx-shef/b24-ui-template-starter.git
+git clone --branch main https://github.com/bx-shef/b24-ui-template-starter.git
 cd b24-ui-template-starter
 npm ci
 npm run dev

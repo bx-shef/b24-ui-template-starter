@@ -7,7 +7,7 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
   <div>
     <B24PageHero
       orientation="horizontal"
-      :b24ui="{ wrapper: 'min-w-0' }"
+      :b24ui="{ container: 'lg:items-start', wrapper: 'min-w-0' }"
       title="Стартовый шаблон Nuxt"
       description="Готовая основа приложения на Nuxt и Bitrix24 UI. Собирайте быстрые и доступные интерфейсы из компонентов библиотеки."
       :links="[{
