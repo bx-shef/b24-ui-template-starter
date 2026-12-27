@@ -112,6 +112,11 @@ async function verify(browser, width, colorScheme) {
     assert.ok(await source.evaluate(el => parseFloat(getComputedStyle(el).borderTopWidth) >= 1))
     if (width === 1440) {
       const heading = await page.locator('#features h2').boundingBox()
+      const buttons = await fork.boundingBox()
+      const lastFeature = await features.evaluateAll(nodes => Math.max(...nodes.map(el => el.getBoundingClientRect().bottom)))
+      const callToAction = await page.locator('main h2').last().boundingBox()
+      assert.ok(heading.y - buttons.y - buttons.height <= 128)
+      assert.ok(callToAction.y - lastFeature <= 128)
       assert.ok(heading.y + heading.height + await page.evaluate(() => scrollY) <= 900)
     }
     assert.deepEqual(errors, [])
