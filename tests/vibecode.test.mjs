@@ -127,3 +127,12 @@ test('no snapshot is preferable to guessing an unrelated version', async () => {
   assert.equal(result.version, '')
   assert.equal(requests.length, 3)
 })
+
+test('Starter archive contains all root imports and Nitro health handler', () => {
+  const { archive } = pack(process.cwd())
+  const paths = execFileSync('tar', ['-tz'], { input: archive }).toString().split('\n')
+  for (const name of ['nuxt.config.ts', 'project.config.json', 'template-build.json', 'project-meta.ts',
+    'package.json', 'package-lock.json', 'scripts/site-files.mjs', 'app/app.vue', 'server/api/health.get.ts']) {
+    assert.ok(paths.includes(name), name)
+  }
+})
