@@ -7,7 +7,7 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
   <div>
     <B24PageHero
       orientation="horizontal"
-      :b24ui="{ container: 'lg:items-start', wrapper: 'min-w-0' }"
+      :b24ui="{ container: 'lg:items-start lg:pb-10', wrapper: 'min-w-0' }"
       title="Стартовый шаблон Nuxt"
       description="Готовая основа приложения на Nuxt и Bitrix24 UI. Собирайте быстрые и доступные интерфейсы из компонентов библиотеки."
       :links="[{
@@ -23,6 +23,7 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
         to: forkUrl,
         target: '_blank',
         icon: 'i-bx24-social-github',
+        b24ui: { leadingIcon: 'size-5!' },
         size: 'xl' as const,
         color: 'air-secondary' as const
       }] : [])]"
@@ -32,6 +33,7 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
 
     <B24PageSection
       id="features"
+      :b24ui="{ container: 'lg:py-8' }"
       title="Всё для разработки на Nuxt"
       description="Шаблон объединяет инструменты разработки и компоненты Bitrix24 UI для приложений на Nuxt."
       :features="[{
@@ -61,8 +63,9 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
       }]"
     />
 
-    <B24PageSection>
+    <B24PageSection :b24ui="{ container: 'lg:pt-8' }">
       <B24PageCTA
+        :b24ui="{ container: 'lg:py-12' }"
         title="Готовы создать приложение на Nuxt?"
         description="Откройте инструкцию по установке Bitrix24 UI или возьмите за основу код этого шаблона."
         variant="tinted-alt"
@@ -75,6 +78,7 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
           color: 'air-primary'
         }, ...(sourceUrl ? [{
           label: 'Открыть на GitHub',
+          class: 'starter-source-link',
           to: sourceUrl,
           target: '_blank',
           icon: 'i-bx24-social-github',

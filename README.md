@@ -1,5 +1,7 @@
 # Starter · Битрикс24 UI
 
+Стартовый шаблон для разработчиков, которые создают приложения на Nuxt с Битрикс24 UI. В проекте уже настроены TypeScript и Tailwind CSS. На главной странице можно скопировать команды запуска, пример компонента или запрос для AI-агента.
+
 [![Starter — готовый шаблон приложения](screenshots/readme-cover.webp)](https://starter.templates.bx-shef.by/)
 
 ![Nuxt](https://img.shields.io/badge/Nuxt-TypeScript-4B3CD0) ![Node.js](https://img.shields.io/badge/Node.js-24-4B3CD0) [![MIT](https://img.shields.io/badge/license-MIT-4B3CD0)](LICENSE)
@@ -62,7 +64,7 @@ Production-сервер запускается командой `node .output/se
 
 ![Стартовый шаблон Nuxt](screenshots/desktop.png)
 
-[Мобильный экран](screenshots/mobile.png) · [Описание для поисковых ассистентов](https://starter.templates.bx-shef.by/llms.txt)
+[Мобильный экран](screenshots/mobile.png) · [Описание для поисковых ассистентов](https://starter.templates.bx-shef.by/llms.txt) · [Полная инструкция для агентов](https://starter.templates.bx-shef.by/llms-full.txt)
 
 ## Источники и другие примеры
 
@@ -90,7 +92,7 @@ Production-сервер запускается командой `node .output/se
 
 Пример колонки: `{ "title": "Контакты", "lines": [], "links": [{ "label": "Email", "href": "mailto:contact@example.org" }] }`.
 Заполните реальные данные собственной организации. Обновите также предметный
-контент страниц и `public/llms.txt`. Robots и sitemap главной страницы
+контент страниц, `public/llms.txt` и `public/llms-full.txt`. Robots и sitemap главной страницы
 генерируются из siteUrl при сборке (`npm run site-files`); при добавлении
 индексируемых маршрутов расширьте список sitemap. OG и favicon заменяются
 в `public/` или через конфигурацию.

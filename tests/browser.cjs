@@ -104,6 +104,21 @@ async function verify(browser, width, colorScheme) {
     const fork = page.getByRole('link', { name: 'Создать форк', exact: true })
     assert.equal(await fork.getAttribute('href'), 'https://github.com/bx-shef/b24-ui-template-starter/fork')
     assert.equal(await fork.getAttribute('target'), '_blank')
+    const icon = fork.locator('[data-slot=leadingIcon]')
+    assert.ok((await icon.boundingBox()).width <= 22)
+    const features = page.locator('#features [data-slot=features] [data-slot=description]')
+    assert.ok(await features.evaluateAll(nodes => nodes.length === 6 && nodes.every(el => parseFloat(getComputedStyle(el).fontSize) >= 15)))
+    const source = page.getByRole('link', { name: 'Открыть на GitHub', exact: true })
+    assert.ok(await source.evaluate(el => parseFloat(getComputedStyle(el).borderTopWidth) >= 1))
+    if (width === 1440) {
+      const heading = await page.locator('#features h2').boundingBox()
+      const buttons = await fork.boundingBox()
+      const lastFeature = await features.evaluateAll(nodes => Math.max(...nodes.map(el => el.getBoundingClientRect().bottom)))
+      const callToAction = await page.locator('main h2').last().boundingBox()
+      assert.ok(heading.y - buttons.y - buttons.height <= 128)
+      assert.ok(callToAction.y - lastFeature <= 128)
+      assert.ok(heading.y + heading.height + await page.evaluate(() => scrollY) <= 900)
+    }
     assert.deepEqual(errors, [])
     console.log('PASS', width, colorScheme)
   } finally {
