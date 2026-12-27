@@ -2,6 +2,7 @@
   "source": {
     "files": ["app", "public", "server", "scripts/site-files.mjs", "nuxt.config.ts", "project-meta.ts", "project.config.json", "tsconfig.json", "package.json", "package-lock.json", "LICENSE"],
     "runtime": "node24",
+    "revisionEnv": "NUXT_VIBE_REVISION",
     "install": "npm ci --include=dev && npm run build",
     "start": "node .output/server/index.mjs",
     "healthPath": "/api/health"
@@ -9,12 +10,15 @@
   "nitro": {
     "directory": ".output",
     "runtime": "node24",
+    "revisionEnv": "NUXT_VIBE_REVISION",
     "start": "node server/index.mjs",
     "healthPath": "/api/health"
   },
   "vibe": {
     "directory": "vibe-dist",
+    "revisionFile": true,
     "runtime": "node24",
+    "revisionEnv": "NUXT_VIBE_REVISION",
     "start": "node server/index.mjs",
     "healthPath": "/api/health"
   }

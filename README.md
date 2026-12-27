@@ -131,6 +131,7 @@ PWA работает для корневого пути домена. При о�
 кеширования под архитектуру проекта и используйте PWA лишь после её проверки.
 
 ## Развёртывание
+Для тестового приложения Galaxy доступен [GitHub Action и локальный деплой через Deploy API](docs/VIBECODE.md), включая опциональную сборку с B24VibeFrame.
 
 - Битрикс24 Вайбкод — [официальный быстрый старт](https://vibecode.bitrix24.tech/docs/quickstart) и [публикация в каталоге](https://apidocs.bitrix24.ru/ai-tools/vibecode-tools.html#catalog).
 - Своя инфраструктура с Docker или статическим/Node-хостингом — [справочные команды и CI/CD](docs/DEPLOY.md).
