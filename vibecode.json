@@ -1,0 +1,21 @@
+{
+  "source": {
+    "files": ["app", "public", "server", "scripts/site-files.mjs", "nuxt.config.ts", "project-meta.ts", "project.config.json", "tsconfig.json", "package.json", "package-lock.json", "LICENSE"],
+    "runtime": "node24",
+    "install": "npm ci --include=dev && npm run build",
+    "start": "node .output/server/index.mjs",
+    "healthPath": "/api/health"
+  },
+  "nitro": {
+    "directory": ".output",
+    "runtime": "node24",
+    "start": "node server/index.mjs",
+    "healthPath": "/api/health"
+  },
+  "vibe": {
+    "directory": "vibe-dist",
+    "runtime": "node24",
+    "start": "node server/index.mjs",
+    "healthPath": "/api/health"
+  }
+}

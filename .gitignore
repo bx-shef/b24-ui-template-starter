@@ -9,3 +9,4 @@ components.d.ts
 .env
 .env.*
 !.env.example
+vibe-dist/

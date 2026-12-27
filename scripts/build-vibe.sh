@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Build only in an isolated checkout. Never run this step with deployment secrets.
+set -euo pipefail
+sdk_sha=176834a464a183ae01f47b4b77b3134b0907db1e
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir "$tmp/app"
+git archive HEAD | tar -x -C "$tmp/app"
+git init -q "$tmp/sdk"
+git -C "$tmp/sdk" fetch --quiet --depth=1 https://github.com/bx-shef/b24-js-sdk.git "$sdk_sha"
+git -C "$tmp/sdk" checkout --quiet --detach "$sdk_sha"
+(
+  cd "$tmp/sdk"
+  pnpm --filter @bxshefby/b24jssdk --filter . install --ignore-scripts --frozen-lockfile
+  pnpm --filter @bxshefby/b24jssdk run build
+  pnpm --dir packages/jssdk --config.ignore-scripts=true pack --pack-destination "$tmp"
+)
+(
+  cd "$tmp/app"
+  cp -R "$tmp/sdk/examples/vibe-starter/app" "$tmp/sdk/examples/vibe-starter/server" .
+  npm ci --include=dev
+  npm install --no-save --ignore-scripts "$tmp"/bxshefby-b24jssdk-*.tgz
+  npm run build
+)
+echo "SDK $sdk_sha"
+test ! -L vibe-dist
+mkdir -p vibe-dist
+# Replace only the previous generated output. Never merge stale files.
+if [[ -e vibe-dist/.revision ]]; then mv vibe-dist "$tmp/previous"; else rmdir vibe-dist; fi
+git rev-parse HEAD > "$tmp/app/.output/.revision"
+mv "$tmp/app/.output" vibe-dist
