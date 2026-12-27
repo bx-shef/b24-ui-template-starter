@@ -64,7 +64,7 @@ Production-сервер запускается командой `node .output/se
 
 ![Стартовый шаблон Nuxt](screenshots/desktop.png)
 
-[Мобильный экран](screenshots/mobile.png) · [Описание для поисковых ассистентов](https://starter.templates.bx-shef.by/llms.txt)
+[Мобильный экран](screenshots/mobile.png) · [Описание для поисковых ассистентов](https://starter.templates.bx-shef.by/llms.txt) · [Полная инструкция для агентов](https://starter.templates.bx-shef.by/llms-full.txt)
 
 ## Источники и другие примеры
 
@@ -92,7 +92,7 @@ Production-сервер запускается командой `node .output/se
 
 Пример колонки: `{ "title": "Контакты", "lines": [], "links": [{ "label": "Email", "href": "mailto:contact@example.org" }] }`.
 Заполните реальные данные собственной организации. Обновите также предметный
-контент страниц и `public/llms.txt`. Robots и sitemap главной страницы
+контент страниц, `public/llms.txt` и `public/llms-full.txt`. Robots и sitemap главной страницы
 генерируются из siteUrl при сборке (`npm run site-files`); при добавлении
 индексируемых маршрутов расширьте список sitemap. OG и favicon заменяются
 в `public/` или через конфигурацию.
