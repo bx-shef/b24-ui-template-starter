@@ -23,6 +23,7 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
         to: forkUrl,
         target: '_blank',
         icon: 'i-bx24-social-github',
+        b24ui: { leadingIcon: 'size-5!' },
         size: 'xl' as const,
         color: 'air-secondary' as const
       }] : [])]"
@@ -32,6 +33,7 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
 
     <B24PageSection
       id="features"
+      :b24ui="{ container: 'lg:py-12' }"
       title="Всё для разработки на Nuxt"
       description="Шаблон объединяет инструменты разработки и компоненты Bitrix24 UI для приложений на Nuxt."
       :features="[{
@@ -75,6 +77,7 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
           color: 'air-primary'
         }, ...(sourceUrl ? [{
           label: 'Открыть на GitHub',
+          class: 'starter-source-link',
           to: sourceUrl,
           target: '_blank',
           icon: 'i-bx24-social-github',

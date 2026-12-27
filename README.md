@@ -1,5 +1,7 @@
 # Starter · Битрикс24 UI
 
+Стартовый шаблон для разработчиков, которые создают приложения на Nuxt с Битрикс24 UI. В проекте уже настроены TypeScript и Tailwind CSS. На главной странице можно скопировать команды запуска, пример компонента или запрос для AI-агента.
+
 [![Starter — готовый шаблон приложения](screenshots/readme-cover.webp)](https://starter.templates.bx-shef.by/)
 
 ![Nuxt](https://img.shields.io/badge/Nuxt-TypeScript-4B3CD0) ![Node.js](https://img.shields.io/badge/Node.js-24-4B3CD0) [![MIT](https://img.shields.io/badge/license-MIT-4B3CD0)](LICENSE)

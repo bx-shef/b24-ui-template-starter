@@ -1,0 +1,32 @@
+# Стартовый шаблон Nuxt · Bitrix24 UI
+
+Готовая основа приложения на Nuxt и Bitrix24 UI. Собирайте быстрые и доступные интерфейсы из компонентов библиотеки.
+
+- [Демонстрация](https://starter.templates.bx-shef.by/)
+- [Установка для Nuxt](https://b24-ui.bx-shef.by/docs/getting-started/installation/nuxt/)
+- [Репозиторий](https://github.com/bx-shef/b24-ui-template-starter)
+- [Исходный Starter для Nuxt UI](https://github.com/nuxt-ui-templates/starter/tree/18e94548e88e95ad00f3d13c1450e3b7e22cd89d)
+
+## Как запустить проект
+
+Стартовый шаблон для разработчиков, которые создают приложения на Nuxt с Битрикс24 UI. В проекте уже настроены TypeScript и Tailwind CSS. На главной странице можно скопировать команды запуска, пример компонента или запрос для AI-агента.
+
+Нужны Node.js 24 и npm. Скопируйте репозиторий и запустите сервер разработки.
+
+```sh
+git clone --branch main https://github.com/bx-shef/b24-ui-template-starter.git
+cd b24-ui-template-starter
+npm ci
+npm run dev
+```
+
+## Где вносить изменения
+
+- В AGENTS.md описаны правила проекта и проверки перед отправкой изменений.
+- В project.config.json задаются название, адрес сайта, ссылки и настройки PWA. После изменения адреса выполните npm run site-files.
+- Главная страница находится в app/pages/index.vue, вкладки с примерами — в app/components/StarterCodePanel.vue.
+- Общие стили находятся в app/main.css. Проверьте обе темы и узкие экраны.
+
+## Проверки
+
+Выполните npm run lint, npm run typecheck и npm run build. Проверьте переходы к документации, переключение темы и копирование текста из всех трёх вкладок. Для отдельной сборки с поддержкой PWA используйте npm run build:pwa.
