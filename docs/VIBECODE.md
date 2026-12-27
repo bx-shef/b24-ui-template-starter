@@ -79,3 +79,79 @@ VIBE_PROFILE=vibe npm run deploy:vibe -- --deploy
     VIBE_API_KEY: ${{ secrets.VIBE_API_KEY }}
     VIBE_ENV_JSON: ${{ secrets.VIBE_ENV_JSON }}
 ```
+
+## Перенос Action в другой шаблон
+
+В [каталоге шаблонов](https://b24-ui.bx-shef.by/templates/) выберите основу проекта. Запросите её через MCP инструментом `b24-ui-get-template`, например с `{"templateName":"chat-vue"}`. Сравните `deploy.vibecode.sha` с исходной ревизией шаблона. Если main изменился, повторите сборку и проверку маршрутов. Ссылки `local` и `live` подтверждают только указанную ревизию. Проверка в GitHub Actions не подтверждает работу на платформе.
+
+Скопируйте объект `deploy.vibecode.catalog` под ключом `catalog` в корневой `vibecode.json`. Сохраните уже существующие профили. Закоммитьте файл, поскольку Action читает его из HEAD. Для предсобранного приложения из каталога порт 3000 задаёт Action, рабочая директория запуска совпадает с корнем архива.
+
+| Вариант | Содержимое архива | Что проверить |
+| --- | --- | --- |
+| Starter Nuxt и другие серверные сборки без prepare | Содержимое .output | `node server/index.mjs`, открыть / |
+| Starter Vue и Dashboard Vue | Содержимое dist | Открыть /mock-first и /inbox соответственно в новой вкладке |
+| Chat Vue | Содержимое .output после npm postbuild | /api/provider возвращает JSON, миграции присутствуют |
+| Landing и Chat Nuxt | Содержимое vibe-dist после prepare | /offers у Landing, /api/model у Chat |
+
+Если есть поле `prepare`, скопируйте [проверенный скрипт](https://github.com/bx-shef/b24-ui/blob/a16038ebf15ab2c271eec98537de028ca9588b64/deploy/templates/prepare-vibecode.sh) в `scripts/prepare-vibecode.sh` своего проекта. Добавьте шаг `- run: bash scripts/prepare-vibecode.sh` сразу после сборки. Он разворачивает внутренние ссылки Nitro и отклоняет ссылки за пределы .output. Используйте чистый checkout для каждой сборки.
+
+### Пример workflow для каталога
+
+Сохраните файл как `.github/workflows/vibecode-catalog.yml`. Шаг упаковки работает без ключей. Создайте в GitHub Environment `vibecode-test` с обязательным подтверждением и ограничьте его доверенной веткой. Задайте переменные и секреты из раздела «Первый деплой». Сначала запустите workflow с выключенным deploy. Для публикации убедитесь, что выбрана та же ревизия. При обновлении передайте версию исходного снимка в base.
+
+```yaml
+name: VibeCode catalog
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Send to private Galaxy application
+        type: boolean
+        default: false
+      base:
+        description: Base snapshot for updates, for example v3
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: vibecode-test
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    environment: vibecode-test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      # For profiles with prepare, insert the preparation step here.
+      - uses: bx-shef/b24-ui-template-starter@bfb7062b46f988521afc0fb76c9d1f09e0617f40
+        with:
+          profile: catalog
+          deploy: 'false'
+      - if: inputs.deploy
+        uses: bx-shef/b24-ui-template-starter@bfb7062b46f988521afc0fb76c9d1f09e0617f40
+        with:
+          profile: catalog
+          deploy: 'true'
+          server: ${{ vars.VIBE_SERVER_ID }}
+          base: ${{ inputs.base }}
+        env:
+          VIBE_API_KEY: ${{ secrets.VIBE_API_KEY }}
+          VIBE_ENV_JSON: ${{ secrets.VIBE_ENV_JSON }}
+```
+
+Проверьте вывод шага, адрес приложения и маршруты своего шаблона. Прежде чем повторять запрос после сбоя, проверьте [историю снимков](https://vibecode.bitrix24.tech/docs/source-storage/servers). При расхождении base с текущей версией сначала сравните изменения.
+
+### Где искать подробности
+
+- [Документация Битрикс24 Вайбкод](https://vibecode.bitrix24.tech/docs) и [быстрый старт](https://vibecode.bitrix24.tech/docs/quickstart)
+- [Создание приложения Galaxy](https://vibecode.bitrix24.tech/docs/infra/servers/create) и [Deploy API](https://vibecode.bitrix24.tech/docs/infra/deploy/deploy)
+- [Среда выполнения](https://vibecode.bitrix24.tech/docs/infra/app-runtime) и [секреты приложения](https://vibecode.bitrix24.tech/docs/applications/app-secrets)
+- [B24VibeFrame и пример чтения сделок в JS SDK](https://github.com/bx-shef/b24-js-sdk/blob/897eb5e5a205015cf13a5714dfcbae3b705674a6/docs/content/docs/3.entry-points/35.vibe-frame.md)
