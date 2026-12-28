@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build only in an isolated checkout. Never run this step with deployment secrets.
 set -euo pipefail
-sdk_sha=76da37add0d8e5c8a49ef0fe438691004f3f6abf
+sdk_sha=d93637ac2bbd21cd219e3118857c42556efb5dca
 revision=$(git rev-parse HEAD)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
