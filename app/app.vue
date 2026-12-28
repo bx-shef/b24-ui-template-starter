@@ -31,7 +31,7 @@ useSeoMeta({ ogUrl: () => canonical.value })
       </template>
       <template #right>
         <DocumentationMenu />
-        <B24ColorModeButton class="starter-theme-switch" size="sm" :label="mounted && colorMode.value === 'dark' ? 'Тёмная' : 'Светлая'" :b24ui="{ label: 'starter-header-label' }" />
+        <B24ColorModeButton class="starter-theme-switch" size="sm" :label="mounted && colorMode.value === 'dark' ? 'Тёмная' : 'Светлая'" :aria-label="mounted && colorMode.value === 'dark' ? 'Тёмная — Переключить на светлую тему' : 'Светлая — Переключить на тёмную тему'" :b24ui="{ label: 'starter-header-label' }" />
         <B24Button v-if="project.repositoryUrl" icon="i-bx24-social-github" color="air-tertiary-no-accent" aria-label="GitHub" :to="sourceUrl" target="_blank" size="sm" />
       </template>
     </B24Header>
