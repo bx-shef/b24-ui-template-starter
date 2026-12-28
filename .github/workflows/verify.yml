@@ -28,6 +28,15 @@ jobs:
       - name: Проверить упаковку Вайбкода без ключей
         uses: ./
       - run: npm run build
+      - name: Собрать профиль vibe с проверенным SDK
+        run: |
+          npm install --global pnpm@12.10.0
+          npm run build:vibe
+      - name: Проверить GitHub Action с профилем vibe
+        uses: bx-shef/b24-ui-template-starter@343b5c5d4dae949ec00beeef75dd35ca901beb8b
+        with:
+          profile: vibe
+          deploy: 'false'
       - name: Chromium на собранном приложении
         run: |
           set -euo pipefail

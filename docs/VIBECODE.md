@@ -50,7 +50,7 @@ npm run deploy:vibe -- --deploy
 
 ## B24VibeFrame
 
-Профиль vibe требует Bash и pnpm 11.25.0. [Сценарий сборки](../scripts/build-vibe.sh) берёт Starter из HEAD и SDK из [PR #350](https://github.com/bx-shef/b24-js-sdk/pull/350) по SHA `176834a464a183ae01f47b4b77b3134b0907db1e`. Во временной копии он устанавливает собранный пакет и добавляет пример из examples/vibe-starter. По завершении остаётся только vibe-dist. Обычному Starter SDK не нужен.
+Профиль vibe требует Bash и pnpm 12.10.0. [Сценарий сборки](../scripts/build-vibe.sh) берёт Starter из HEAD и SDK из [PR #350](https://github.com/bx-shef/b24-js-sdk/pull/350) по SHA `76da37add0d8e5c8a49ef0fe438691004f3f6abf`. Во временной копии он устанавливает собранный пакет и добавляет пример из examples/vibe-starter. По завершении остаётся только vibe-dist. Обычному Starter SDK не нужен.
 
 ```sh
 npm run build:vibe
