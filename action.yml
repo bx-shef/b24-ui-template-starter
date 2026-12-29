@@ -1,11 +1,11 @@
 name: Deploy to Bitrix24 VibeCode
-description: Package a Git revision or prebuilt directory and deploy to an existing private Galaxy application
+description: Package a Git revision or prebuilt directory and deploy to an owner-only VibeCode application
 inputs:
   profile:
     description: Profile in the checked-out vibecode.json
     default: source
   server:
-    description: Galaxy application UUID
+    description: UUID of the GALAXY_APP or STANDALONE server
     required: false
   base:
     description: Source snapshot the change was based on, e.g. v3

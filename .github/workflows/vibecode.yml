@@ -1,17 +1,21 @@
 name: Вайбкод
 on:
+  push:
+    tags:
+      - 'starter-qa-check-*'
+      - 'starter-qa-v[0-9]*'
   workflow_dispatch:
     inputs:
       profile:
         description: Профиль сборки
         type: choice
         options: [source, nitro, vibe]
-        default: source
+        default: vibe
       base:
-        description: Исходная версия vN для обновления
+        description: Исходный снимок сервера, например v3
         type: string
       deploy:
-        description: Отправить на тестовый сервер Galaxy
+        description: Отправить на закрытый тестовый сервер
         type: boolean
         default: false
 permissions:
@@ -19,11 +23,12 @@ permissions:
 concurrency:
   group: vibecode-test
   cancel-in-progress: false
+env:
+  VIBE_PROFILE: ${{ inputs.profile || 'vibe' }}
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    environment: vibecode-test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -32,23 +37,83 @@ jobs:
         with:
           node-version: 24
       - run: npm test
-      - if: inputs.profile == 'nitro'
+      - if: env.VIBE_PROFILE == 'nitro'
         run: npm ci && npm run build
-      - if: inputs.profile == 'vibe'
+      - if: env.VIBE_PROFILE == 'vibe'
         run: |
           npm install --global pnpm@12.10.0
           npm run build:vibe
       - uses: ./
-        if: ${{ !inputs.deploy }}
         with:
-          profile: ${{ inputs.profile }}
-      - uses: ./
-        if: inputs.deploy
+          profile: ${{ env.VIBE_PROFILE }}
+      - if: env.VIBE_PROFILE == 'vibe'
+        name: Проверить вход из каталога и через OAuth
+        run: |
+          set -euo pipefail
+          PORT=4173 HOST=127.0.0.1 NUXT_VIBE_REVISION="$GITHUB_SHA" node vibe-dist/server/index.mjs &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/api/health | jq -e --arg sha "$GITHUB_SHA" '.ok and .revision == $sha'
+          for route in / /vibe; do
+            curl -fsS "http://127.0.0.1:4173$route" -o "$RUNNER_TEMP/portal-page"
+            grep -Fq 'Сделки в Битрикс24' "$RUNNER_TEMP/portal-page"
+          done
+      - if: env.VIBE_PROFILE != 'source'
+        name: Сохранить проверенную сборку
+        run: |
+          if [[ "$VIBE_PROFILE" == vibe ]]; then dir=vibe-dist; else dir=.output; fi
+          tar -czf "$RUNNER_TEMP/starter-build.tgz" "$dir"
+      - if: env.VIBE_PROFILE != 'source'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: starter-build
+          path: ${{ runner.temp }}/starter-build.tgz
+          retention-days: 3
+          if-no-files-found: error
+  deploy:
+    needs: build
+    if: inputs.deploy || startsWith(github.ref, 'refs/tags/starter-qa-v')
+    environment: vibecode-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - if: env.VIBE_PROFILE != 'source'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: starter-build
+          path: ${{ runner.temp }}
+      - if: env.VIBE_PROFILE != 'source'
+        run: tar -xzf "$RUNNER_TEMP/starter-build.tgz"
+      - id: baseline
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/starter-qa-v* ]]; then
+            BASE=${GITHUB_REF_NAME#starter-qa-}
+            [[ "$BASE" =~ ^v[1-9][0-9]*$ ]]
+          fi
+          echo "version=$BASE" >> "$GITHUB_OUTPUT"
+      - id: send
+        uses: ./
         env:
           VIBE_API_KEY: ${{ secrets.VIBE_API_KEY }}
           VIBE_ENV_JSON: ${{ secrets.VIBE_ENV_JSON }}
         with:
-          profile: ${{ inputs.profile }}
-          server: ${{ vars.VIBE_SERVER_ID }}
-          base: ${{ inputs.base }}
+          profile: ${{ env.VIBE_PROFILE }}
+          server: ${{ secrets.VIBE_SERVER_ID || vars.VIBE_SERVER_ID }}
+          base: ${{ steps.baseline.outputs.version }}
           deploy: 'true'
+      - name: Записать результат
+        env:
+          BASE: ${{ steps.baseline.outputs.version }}
+          SNAPSHOT: ${{ steps.send.outputs.version }}
+          OPERATION: ${{ steps.send.outputs.operation }}
+          HEALTH: ${{ steps.send.outputs.health }}
+        run: |
+          printf 'Starter `%s`, profile `%s`, base `%s`, snapshot `%s`, operation `%s`, health `%s`\n' "$GITHUB_SHA" "$VIBE_PROFILE" "$BASE" "$SNAPSHOT" "$OPERATION" "$HEALTH" >> "$GITHUB_STEP_SUMMARY"

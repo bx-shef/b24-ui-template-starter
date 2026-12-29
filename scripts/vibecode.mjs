@@ -144,7 +144,8 @@ if (import.meta.main) {
         serverId: action ? env.INPUT_SERVER : env.VIBE_SERVER_ID,
         baseVersionId: action ? env.INPUT_BASE : env.VIBE_BASE_VERSION_ID
       })
-      console.log(JSON.stringify(result))
+      const { url, ...summary } = result
+      console.log(JSON.stringify(action ? summary : { ...summary, url }))
       if (!result.version) console.warn('Версия снимка не подтверждена. Проверьте историю сервера перед обновлением.')
       if (action) {
         for (const [name, value] of Object.entries(result)) appendFileSync(env.GITHUB_OUTPUT, name + '=' + value + '\n')
