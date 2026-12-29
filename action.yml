@@ -1,0 +1,31 @@
+name: Deploy to Bitrix24 VibeCode
+description: Package a Git revision or prebuilt directory and deploy to an owner-only VibeCode application
+inputs:
+  profile:
+    description: Profile in the checked-out vibecode.json
+    default: source
+  server:
+    description: UUID of the GALAXY_APP or STANDALONE server
+    required: false
+  base:
+    description: Source snapshot the change was based on, e.g. v3
+    required: false
+  deploy:
+    description: Set true to send the archive with VIBE_API_KEY and VIBE_ENV_JSON from step env
+    default: 'false'
+outputs:
+  url:
+    description: Application origin
+  revision:
+    description: Deployed commit
+  version:
+    description: Saved source snapshot, if available
+  health:
+    description: Platform HTTP check
+  operation:
+    description: Deployment operation ID
+  warnings:
+    description: Number of platform warnings
+runs:
+  using: node24
+  main: scripts/vibecode.mjs

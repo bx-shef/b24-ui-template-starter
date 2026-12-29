@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { deploy, pack } from '../scripts/vibecode.mjs'
+
+const serverId = '11111111-2222-3333-4444-555555555555'
+const options = { serverId, key: 'vibe_api_fixture', envJson: '{"FEATURE":"yes"}' }
+const server = { id: serverId, kind: 'GALAXY_APP', accessPolicy: 'OWNER_ONLY' }
+const success = {
+  steps: [{ step: 'build', status: 'ok' }, { step: 'healthcheck', status: 'ok', httpCode: 200 }],
+  appUrl: 'https://example.vibecode.bitrix24.tech', autoSaved: true, status: 'running'
+}
+const bundle = { revision: 'a'.repeat(40), archive: Buffer.from('fixture'), config: { runtime: 'node24' } }
+
+function fixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'vibe-test-'))
+  t.after(() => rmSync(dir, { force: true, recursive: true }))
+  const git = (...args) => execFileSync('git', args, { cwd: dir })
+  git('init', '-q')
+  mkdirSync(join(dir, 'app'))
+  writeFileSync(join(dir, 'app/index.js'), 'first')
+  writeFileSync(join(dir, 'vibecode.json'), JSON.stringify({
+    source: { files: ['app'], runtime: 'node24', start: 'node app/index.js' },
+    static: { directory: 'app', runtime: 'static' }
+  }))
+  function commit() {
+    git('add', '.')
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'fixture')
+  }
+  commit()
+  return { dir, commit }
+}
+
+test('source uses only the selected files from HEAD, including on update', (t) => {
+  const { dir, commit } = fixture(t)
+  writeFileSync(join(dir, 'app/index.js'), 'second')
+  writeFileSync(join(dir, '.env'), 'private')
+  const first = pack(dir)
+  const extract = input => execFileSync('tar', ['-xzO', 'app/index.js'], { input }).toString()
+  assert.equal(extract(first.archive), 'first')
+  commit()
+  const next = pack(dir)
+  assert.notEqual(first.revision, next.revision)
+  assert.equal(extract(next.archive), 'second')
+  assert.doesNotMatch(execFileSync('tar', ['-tz'], { input: next.archive }).toString(), /\.env/)
+  assert.equal(pack(dir, 'static').config.runtime, 'static')
+  writeFileSync(join(dir, 'app/.env.local'), 'private')
+  commit()
+  for (const profile of ['source', 'static']) assert.throws(() => pack(dir, profile), /секрет/)
+})
+
+test('rejects symlinks and unknown profiles', (t) => {
+  const { dir, commit } = fixture(t)
+  symlinkSync('../vibecode.json', join(dir, 'app/link'))
+  commit()
+  for (const profile of ['source', 'static', 'unknown']) assert.throws(() => pack(dir, profile))
+})
+
+function gateway(result, resource = server) {
+  const requests = []
+  const send = async (url, init) => {
+    requests.push({ url, init })
+    const hash = new URL(url).searchParams.get('sha256')
+    const data = hash
+      ? { currentVersionId: 'v9', versions: [{ versionId: 'v9', sha256: 'unrelated' }, { versionId: 'v2', sha256: hash }] }
+      : url.endsWith('/me') ? {} : resource
+    return Response.json(init.method === 'POST' ? result : { success: true, data })
+  }
+  return { requests, send }
+}
+
+test('first deployment and update use the same URL and an explicit baseline', async () => {
+  const { requests, send } = gateway({ success: true, data: success })
+  const first = await deploy(bundle, options, send)
+  const next = await deploy(bundle, { ...options, baseVersionId: first.version }, send)
+  assert.equal(next.url, first.url)
+  assert.equal(requests.length, 8)
+  const [me, status, post] = requests
+  assert.equal(me.url, 'https://vibecode.bitrix24.tech/v1/me')
+  assert.equal(status.url, 'https://vibecode.bitrix24.tech/v1/infra/servers/' + serverId)
+  assert.equal(post.url, status.url + '/deploy')
+  assert.equal(post.init.headers['X-Api-Key'], options.key)
+  assert.equal(post.init.redirect, 'error')
+  assert.ok(!post.init.body.includes(options.key))
+  const body = JSON.parse(post.init.body)
+  assert.equal(body.baseVersionId, undefined)
+  assert.equal(body.showInBitrix24, false)
+  assert.equal(body.source.content, bundle.archive.toString('base64'))
+  assert.deepEqual(body.env, { FEATURE: 'yes', VIBE_REVISION: bundle.revision })
+  assert.equal(JSON.parse(requests[6].init.body).baseVersionId, 'v2')
+})
+
+test('never retries a conflict, even on HTTP 200, and omits server diagnostics', async () => {
+  const { requests, send } = gateway({ success: false, error: { code: 'SOURCE_VERSION_STALE', message: options.key } })
+  await assert.rejects(deploy(bundle, options, send), error => error.message === 'HTTP 200 SOURCE_VERSION_STALE')
+  assert.equal(requests.length, 3)
+})
+
+test('standalone confirms service start, health and the snapshot from this deploy', async () => {
+  const resource = { ...server, kind: 'STANDALONE', deployPort: 3000 }
+  const started = { ...success, steps: [{ step: 'start', status: 'ok' }, success.steps[1]], source: { savedVersionId: 'v3' } }
+  const { send } = gateway({ success: true, data: started }, resource)
+  assert.equal((await deploy(bundle, { ...options, baseVersionId: 'v2' }, send)).version, 'v3')
+})
+
+test('requires positive health evidence and refuses unsafe targets or missing environment', async () => {
+  for (const step of [[], [{ step: 'healthcheck', status: 'warning', httpCode: 500 }]]) {
+    const data = { ...success, steps: [success.steps[0], ...step] }
+    await assert.rejects(deploy(bundle, options, gateway({ success: true, data }).send), /healthcheck/)
+  }
+  const { send, requests } = gateway(null, { ...server, accessPolicy: 'PUBLIC' })
+  for (const envJson of ['', 'null', '{"PORT":"123"}', JSON.stringify({ KEY: options.key })]) {
+    await assert.rejects(deploy(bundle, { ...options, envJson }, send))
+  }
+  assert.equal(requests.length, 0)
+  await assert.rejects(deploy(bundle, options, send), /OWNER_ONLY/)
+  assert.equal(requests.length, 2)
+})
+
+test('updates require an explicit baseline and verify the application origin', async () => {
+  const target = { ...server, deployPort: 3000, appUrl: 'https://original.example' }
+  const { send, requests } = gateway({ success: true, data: success }, target)
+  await assert.rejects(deploy(bundle, options, send), /версию/)
+  assert.equal(requests.length, 2)
+  await assert.rejects(deploy(bundle, { ...options, baseVersionId: 'v1' }, send), /адрес/)
+})
+
+test('no snapshot is preferable to guessing an unrelated version', async () => {
+  const { send, requests } = gateway({ success: true, data: { ...success, autoSaved: false } })
+  const result = await deploy(bundle, options, send)
+  assert.equal(result.version, '')
+  assert.equal(requests.length, 3)
+})
+
+test('Starter archive contains all root imports and Nitro health handler', () => {
+  const { archive } = pack(process.cwd())
+  const paths = execFileSync('tar', ['-tz'], { input: archive }).toString().split('\n')
+  for (const name of ['nuxt.config.ts', 'project.config.json', 'template-build.json', 'project-meta.ts',
+    'package.json', 'package-lock.json', 'scripts/site-files.mjs', 'app/app.vue', 'server/api/health.get.ts']) {
+    assert.ok(paths.includes(name), name)
+  }
+})
