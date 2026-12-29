@@ -103,7 +103,7 @@ export async function deploy(bundle, options, send = fetch) {
   await api('/me')
   const path = '/infra/servers/' + serverId
   const { data: server } = await api(path)
-  check(server.id === serverId && server.kind === 'GALAXY_APP', 'Ожидается приложение Galaxy')
+  check(server.id === serverId && ['GALAXY_APP', 'STANDALONE'].includes(server.kind), 'Ожидается приложение Galaxy или отдельный сервер')
   check(server.accessPolicy === 'OWNER_ONLY', 'Допускается только тестовое приложение OWNER_ONLY')
   if (server.deployPort && !baseVersionId) {
     throw new DeployError('Для обновления укажите исходную версию vN. Если снимки недоступны, явно задайте unversioned')
@@ -111,15 +111,16 @@ export async function deploy(bundle, options, send = fetch) {
   const { data, warnings } = await api(path + '/deploy', body)
   const operation = /^[\w-]{1,100}$/.test(data.operationId ?? '') ? data.operationId : ''
   const health = data.steps?.find(step => step.step === 'healthcheck')
-  check(data.steps?.some(step => step.step === 'build' && step.status === 'ok')
+  const launchStep = server.kind === 'STANDALONE' ? 'start' : 'build'
+  check(data.steps?.some(step => step.step === launchStep && step.status === 'ok')
     && health?.status === 'ok' && (health.httpCode == null || (health.httpCode >= 200 && health.httpCode < 400))
     && (!data.status || data.status === 'running'), 'Сборка или healthcheck не подтверждены. Проверьте журнал операций ' + operation)
   const url = new URL(data.appUrl)
   if (server.appUrl) check(url.origin === new URL(server.appUrl).origin, 'После деплоя изменился адрес сервера')
   check(url.protocol === 'https:' && !url.username && !url.password, 'Неверный appUrl')
   // Galaxy reports autoSaved without a version ID. Never assume the newest upload is ours.
-  let version = ''
-  if (data.autoSaved === true) {
+  let version = data.source?.savedVersionId ?? ''
+  if (!version && data.autoSaved === true) {
     const digest = createHash('sha256').update(archive).digest('hex')
     const history = await api(path + '/sources?sha256=' + digest).catch(() => null)
     version = history?.data.versions?.find(item => item.sha256 === digest)?.versionId ?? ''

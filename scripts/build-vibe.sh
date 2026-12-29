@@ -19,6 +19,8 @@ git -C "$tmp/sdk" checkout --quiet --detach "$sdk_sha"
 (
   cd "$tmp/app"
   cp -R "$tmp/sdk/examples/vibe-starter/app" "$tmp/sdk/examples/vibe-starter/server" .
+  # The portal catalog opens /, while the OAuth application opens /vibe.
+  cp app/pages/vibe.vue app/pages/index.vue
   npm ci --include=dev
   npm install --no-save --ignore-scripts "$tmp"/bxshefby-b24jssdk-*.tgz
   npm run build

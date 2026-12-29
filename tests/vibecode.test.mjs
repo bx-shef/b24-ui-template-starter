@@ -99,6 +99,13 @@ test('never retries a conflict, even on HTTP 200, and omits server diagnostics',
   assert.equal(requests.length, 3)
 })
 
+test('standalone confirms service start, health and the snapshot from this deploy', async () => {
+  const resource = { ...server, kind: 'STANDALONE', deployPort: 3000 }
+  const started = { ...success, steps: [{ step: 'start', status: 'ok' }, success.steps[1]], source: { savedVersionId: 'v3' } }
+  const { send } = gateway({ success: true, data: started }, resource)
+  assert.equal((await deploy(bundle, { ...options, baseVersionId: 'v2' }, send)).version, 'v3')
+})
+
 test('requires positive health evidence and refuses unsafe targets or missing environment', async () => {
   for (const step of [[], [{ step: 'healthcheck', status: 'warning', httpCode: 500 }]]) {
     const data = { ...success, steps: [success.steps[0], ...step] }
