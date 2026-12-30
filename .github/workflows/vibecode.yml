@@ -36,9 +36,7 @@ jobs:
       - if: env.VIBE_PROFILE == 'nitro'
         run: npm ci && npm run build
       - if: env.VIBE_PROFILE == 'vibe'
-        run: |
-          npm install --global pnpm@12.10.0
-          npm run build:vibe
+        run: npm run build:vibe
       - uses: ./
         with:
           profile: ${{ env.VIBE_PROFILE }}
