@@ -49,7 +49,7 @@ test('source uses only the selected files from HEAD, including on update', (t) =
   assert.equal(pack(dir, 'static').config.runtime, 'static')
   writeFileSync(join(dir, 'app/.env.local'), 'private')
   commit()
-  for (const profile of ['source', 'static']) assert.throws(() => pack(dir, profile), /СЃРµРєСЂРµС‚/)
+  for (const profile of ['source', 'static']) assert.throws(() => pack(dir, profile), /секрет/)
 })
 
 test('rejects symlinks and unknown profiles', (t) => {
@@ -150,9 +150,9 @@ test('requires positive health evidence and refuses unsafe targets or missing en
 test('updates require an explicit baseline and verify the application origin', async () => {
   const target = { ...server, deployPort: 3000, appUrl: 'https://original.example' }
   const { send, requests } = gateway({ success: true, data: success }, target)
-  await assert.rejects(deploy(bundle, options, send), /РІРµСЂСЃРёСЋ/)
+  await assert.rejects(deploy(bundle, options, send), /версию/)
   assert.equal(requests.length, 2)
-  await assert.rejects(deploy(bundle, { ...options, baseVersionId: 'v1' }, send), /Р°РґСЂРµСЃ/)
+  await assert.rejects(deploy(bundle, { ...options, baseVersionId: 'v1' }, send), /адрес/)
 })
 
 test('no snapshot is preferable to guessing an unrelated version', async () => {
