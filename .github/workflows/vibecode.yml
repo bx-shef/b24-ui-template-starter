@@ -19,15 +19,19 @@ jobs:
         with:
           node-version: 24
       - run: npm test
-      - run: npm ci && npm run build
-      - uses: ./
+      - run: npm ci
+      - run: |
+          printf '{"revision":"%s"}\n' "$GITHUB_SHA" > public/vibecode-build.json
+          cp public/vibecode-build.json server/vibecode-build.json
+          npm run build
+      - id: pack
+        uses: ./
         with:
           profile: nitro
-      - run: tar -czf "$RUNNER_TEMP/starter-build.tgz" .output
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: starter-build
-          path: ${{ runner.temp }}/starter-build.tgz
+          path: ${{ steps.pack.outputs.archive }}
           retention-days: 3
           if-no-files-found: error
   deploy:
@@ -46,12 +50,19 @@ jobs:
         with:
           name: starter-build
           path: ${{ runner.temp }}
-      - run: tar -xzf "$RUNNER_TEMP/starter-build.tgz"
+      - name: Сверить main и ревизию приложения
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          mkdir .output
+          tar -xzf "$RUNNER_TEMP/vibecode.tgz" -C .output
+          jq -e --arg sha "$GITHUB_SHA" '.revision == $sha' .output/public/vibecode-build.json
       - id: send
         uses: ./
         env:
           VIBE_API_KEY: ${{ secrets.VIBE_API_KEY }}
-          VIBE_ENV_JSON: '{}'
+          VIBE_ENV_JSON: ${{ secrets.VIBE_ENV_JSON }}
         with:
           profile: nitro
           server: ${{ secrets.VIBE_SERVER_ID || vars.VIBE_SERVER_ID }}

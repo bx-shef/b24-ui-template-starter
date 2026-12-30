@@ -1,13 +1,16 @@
 # Локальный деплой и подключение Action к другим шаблонам
 
+При запуске Action с `base: current` используйте STANDALONE с отображаемым именем `owner/repo` текущего репозитория. Сохраните копию настроек и данных перед обновлением. Профиль с `dataDirs` требует полный `VIBE_ENV_JSON` с `CHAT_DATA_DIR`, равным пути из профиля.
+
 Для стандартного Starter используйте [запуск кнопкой в GitHub](VIBECODE.md#github-actions).
 
 ## Проверка конкретной ревизии
 
-Используйте Linux, Git, GNU tar и Node.js 24. Для повторяемости возьмите полный SHA из каталога, содержащий эти изменения. Для первой проверки ветки используйте её HEAD. Не передавайте ключи шагам установки и сборки.
+Используйте Linux, Git, GNU tar и Node.js 24. Работайте с актуальной веткой main. SHA текущей сборки определяет Git. Не передавайте ключи шагам установки и сборки.
 
 ```sh
-git switch --detach "$SHA"
+git switch main
+git pull --ff-only origin main
 npm ci
 npm test
 npm run deploy:vibe
@@ -25,8 +28,8 @@ npm run deploy:vibe
 
 ## Первый деплой
 
-1. В [кабинете](https://vibecode.bitrix24.tech/) проверьте права и тариф. Если подходящего приложения ещё нет, отдельно согласуйте стоимость, создайте тестовое приложение Galaxy по [инструкции](https://vibecode.bitrix24.tech/docs/infra/servers/create) и оставьте OWNER_ONLY. Используйте UUID приложения GALAXY_APP или выделенного STANDALONE. Для первого выбора видимости скрипт передаёт `showInBitrix24: false`. Существующий выбор сохраняется.
-2. В защищённом окружении шага отправки задайте VIBE_API_KEY (личный управляющий ключ), VIBE_SERVER_ID (UUID) и VIBE_ENV_JSON. Последний содержит **весь** набор пользовательских переменных контейнера в виде JSON-объекта строк. Укажите `{}` только для приложения без таких переменных. Деплой владельца заменяет набор целиком. Восстановить его через API нельзя. PORT и NUXT_VIBE_REVISION задаются автоматически. Секреты приложения задавайте в [карточке Вайбкода](https://vibecode.bitrix24.tech/docs/applications/app-secrets).
+1. В [кабинете](https://vibecode.bitrix24.tech/) проверьте права и тариф. Если подходящего приложения ещё нет, отдельно согласуйте стоимость, создайте отдельный тестовый ресурс по [инструкции](https://vibecode.bitrix24.tech/docs/infra/servers/create) и оставьте OWNER_ONLY. Используйте UUID приложения GALAXY_APP или выделенного STANDALONE. Для первого выбора видимости скрипт передаёт `showInBitrix24: false`. Существующий выбор сохраняется.
+2. В защищённом окружении шага отправки задайте VIBE_API_KEY (личный управляющий ключ), VIBE_SERVER_ID (UUID) и VIBE_ENV_JSON. Последний содержит **весь** набор пользовательских переменных контейнера в виде JSON-объекта строк. Укажите `{}` только для приложения без таких переменных. Деплой владельца заменяет набор целиком. Восстановить его через API нельзя. PORT и NUXT_VIBE_REVISION при явной передаче окружения задаются автоматически. Секреты приложения задавайте в [карточке Вайбкода](https://vibecode.bitrix24.tech/docs/applications/app-secrets).
 3. Проверьте профиль, затем явно запустите отправку. Для первого деплоя оставьте VIBE_BASE_VERSION_ID пустым.
 
 ```sh
@@ -46,6 +49,16 @@ npm run deploy:vibe -- --deploy
 - При SOURCE_VERSION_STALE или BASE_VERSION_REQUIRED остановитесь. Сравните изменения с серверной версией, объедините их и пересоберите. Не подставляйте свежий номер автоматически. При потере связи проверьте исход операции и журнал сервера перед повтором. При ошибках запуска проверьте команду, порт и логи Nitro. Не публикуйте сырые ответы, заголовки и логи.
 - Зафиксируйте два SHA и результат проверки в #29. Для #254 нужен запуск из каталога. Проверку двух сотрудников и OAuth ведите отдельно по #349.
 
+## Обновление из GitHub Actions
+
+Выделите один STANDALONE одному репозиторию. Группа `concurrency` действует только внутри репозитория. Не публикуйте в этот же ресурс из других проектов или из кабинета во время запуска. UUID — основной способ выбора назначения. Совпадение команды и порта само по себе не подтверждает принадлежность ресурса.
+
+Перед отправкой workflow сверяет текущий main с SHA запуска. Для `base: current` Action читает номер текущего снимка и сверяет порт, известный рантайм и команду работающего приложения с профилем. Если параметры отличаются или обновляемый сервер не вернул номер снимка, проверьте назначение и историю вручную. Защита `baseVersionId` охватывает изменения после чтения версии. Для правок вне GitHub используйте явную исходную версию из CLI.
+
+Для готовой сборки на STANDALONE с `base: current` и без `VIBE_ENV_JSON` Action отправляет [`preserveEnv: true`](https://vibecode.bitrix24.tech/docs/infra/deploy/deploy) без поля `env`. Любой явно переданный объект заменяет окружение целиком, включая `{}`. Проверяйте настройки до запуска. Исходные файлы, данные приложения и резервная копия `.env` хранятся отдельно. При сбое публикации проверьте операцию и снимок, при необходимости верните предыдущую сборку и резервные копии данных и настроек. Одного снимка исходников недостаточно.
+
+Проверенный ранее путь для STANDALONE — [первая загрузка](https://github.com/bx-shef/b24-ui-template-starter/actions/runs/52739087374) и [обновление](https://github.com/bx-shef/b24-ui-template-starter/actions/runs/52742208883) готовой сборки Nitro. Эти запуски предшествуют добавлению сохранения `.env`.
+
 ## B24VibeFrame
 
 Профиль vibe требует Bash и pnpm 12.10.0. [Сценарий сборки](../scripts/build-vibe.sh) берёт Starter из HEAD и SDK из [PR #350](https://github.com/bx-shef/b24-js-sdk/pull/350) по SHA `d93637ac2bbd21cd219e3118857c42556efb5dca`. Во временной копии он устанавливает собранный пакет и добавляет пример из examples/vibe-starter. По завершении остаётся только vibe-dist. Обычному Starter SDK не нужен.
@@ -62,85 +75,12 @@ VIBE_PROFILE=vibe npm run deploy:vibe -- --deploy
 
 ## Использование Action в другом репозитории
 
-Для другого репозитория положите в корень собственный vibecode.json и после checkout используйте действие по полному SHA проверенного коммита Starter. Действие читает профиль проекта из его HEAD. Для другого серверного приложения укажите runtime, install, start и healthPath. Для статической сборки сначала подготовьте dist, затем используйте профиль `{"source":{"directory":"dist","runtime":"static","healthPath":"/"}}`. По умолчанию имя переменной ревизии VIBE_REVISION, его можно изменить через revisionEnv.
+Берите `vibecode.json` и `.github/workflows/vibecode.yml` из main выбранного шаблона. Для своего приложения настройте профиль в корневом `vibecode.json` и зафиксируйте его в Git. Action читает конфигурацию из HEAD. Версия исполняемого Action закрепляется отдельно по полному SHA проверенного коммита Starter.
 
-```yaml
-- uses: bx-shef/b24-ui-template-starter@<FULL_COMMIT_SHA>
-  with:
-    profile: source
-    server: ${{ vars.VIBE_SERVER_ID }}
-    base: ${{ inputs.base }}
-    deploy: 'true'
-  env:
-    VIBE_API_KEY: ${{ secrets.VIBE_API_KEY }}
-    VIBE_ENV_JSON: ${{ secrets.VIBE_ENV_JSON }}
-```
+Для статического сайта подходит профиль `{"static":{"directory":"dist","runtime":"static","healthPath":"/"}}`. Проверьте прямой переход на внутренний маршрут после перезагрузки. Для серверного приложения возьмите профиль `nitro` из [Starter](../vibecode.json). Chat Vue требует серверную сборку, включая postbuild и миграции.
 
-## Перенос Action в другой шаблон
+1. Собирайте проект в отдельном задании без ключей. Вызовите `bx-shef/b24-ui-template-starter@<FULL_COMMIT_SHA>` с `profile: nitro` или `profile: static` и `deploy: 'false'`. Выход `archive` содержит путь к архиву на текущем раннере. Содержимое каталога сборки находится в корне архива.
+2. Проверьте распакованное приложение без секретов. На этапе сборки запишите ревизию в `public/vibecode-build.json`. Для серверных приложений используйте SHA сборки в ответе `/api/health`, поскольку прежняя переменная окружения может содержать предыдущую ревизию.
+3. Передайте архив через артефакт в отдельное задание публикации с защищённым окружением. Сверьте актуальность main и SHA сборки. Распакуйте в пустой каталог из профиля. Только шагу отправки передавайте ключ, UUID и при необходимости полное окружение. Вызовите то же закреплённое действие с тем же профилем, `server`, `base: current` и `deploy: 'true'`. [Пример разделения заданий](../.github/workflows/vibecode.yml) использует локальную копию Action в самом Starter.
 
-В [каталоге шаблонов](https://b24-ui.bx-shef.by/templates/) выберите основу проекта. Запросите её через MCP инструментом `b24-ui-get-template`, например с `{"templateName":"chat-vue"}`. Сравните `deploy.vibecode.sha` с исходной ревизией шаблона. Если main изменился, повторите сборку и проверку маршрутов. Ссылки `local` и `live` подтверждают только указанную ревизию. Проверка в GitHub Actions не подтверждает работу на платформе.
-
-Скопируйте объект `deploy.vibecode.catalog` под ключом `catalog` в корневой `vibecode.json`. Сохраните уже существующие профили. Закоммитьте файл, поскольку Action читает его из HEAD. Для предсобранного приложения из каталога порт 3000 задаёт Action, рабочая директория запуска совпадает с корнем архива.
-
-| Вариант | Содержимое архива | Что проверить |
-| --- | --- | --- |
-| Starter Nuxt и другие серверные сборки без prepare | Содержимое .output | `node server/index.mjs`, открыть / |
-| Starter Vue и Dashboard Vue | Содержимое dist | Открыть /mock-first и /inbox соответственно в новой вкладке |
-| Chat Vue | Содержимое .output после npm postbuild | /api/provider возвращает JSON, миграции присутствуют |
-| Landing и Chat Nuxt | Содержимое vibe-dist после prepare | /offers у Landing, /api/model у Chat |
-
-Если есть поле `prepare`, скопируйте [проверенный скрипт](https://github.com/bx-shef/b24-ui/blob/a16038ebf15ab2c271eec98537de028ca9588b64/deploy/templates/prepare-vibecode.sh) в `scripts/prepare-vibecode.sh` своего проекта. Добавьте шаг `- run: bash scripts/prepare-vibecode.sh` сразу после сборки. Он разворачивает внутренние ссылки Nitro и отклоняет ссылки за пределы .output. Используйте чистый checkout для каждой сборки.
-
-### Пример workflow для каталога
-
-Сохраните файл как `.github/workflows/vibecode-catalog.yml`. Шаг упаковки работает без ключей. Создайте в GitHub Environment `vibecode-test` с обязательным подтверждением и ограничьте его доверенной веткой. Задайте переменные и секреты из раздела «Первый деплой». Сначала запустите workflow с выключенным deploy. Для публикации убедитесь, что выбрана та же ревизия. При обновлении передайте версию исходного снимка в base.
-
-```yaml
-name: VibeCode catalog
-on:
-  workflow_dispatch:
-    inputs:
-      deploy:
-        description: Send to private Galaxy application
-        type: boolean
-        default: false
-      base:
-        description: Base snapshot for updates, for example v3
-        type: string
-        required: false
-permissions:
-  contents: read
-concurrency:
-  group: vibecode-test
-  cancel-in-progress: false
-jobs:
-  package:
-    runs-on: ubuntu-24.04
-    environment: vibecode-test
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm run build
-      # For profiles with prepare, insert the preparation step here.
-      - uses: bx-shef/b24-ui-template-starter@bfb7062b46f988521afc0fb76c9d1f09e0617f40
-        with:
-          profile: catalog
-          deploy: 'false'
-      - if: inputs.deploy
-        uses: bx-shef/b24-ui-template-starter@bfb7062b46f988521afc0fb76c9d1f09e0617f40
-        with:
-          profile: catalog
-          deploy: 'true'
-          server: ${{ vars.VIBE_SERVER_ID }}
-          base: ${{ inputs.base }}
-        env:
-          VIBE_API_KEY: ${{ secrets.VIBE_API_KEY }}
-          VIBE_ENV_JSON: ${{ secrets.VIBE_ENV_JSON }}
-```
-
-Проверьте вывод шага, адрес приложения и маршруты своего шаблона. Прежде чем повторять запрос после сбоя, проверьте [историю снимков](https://vibecode.bitrix24.tech/docs/source-storage/servers). При расхождении base с текущей версией сначала сравните изменения.
+Сверьте URL, SHA и основные сценарии на платформе. Проверка архива в CI не подтверждает фактическую публикацию.

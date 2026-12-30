@@ -14,6 +14,8 @@ inputs:
     description: Set true to send the archive with VIBE_API_KEY and VIBE_ENV_JSON from step env
     default: 'false'
 outputs:
+  archive:
+    description: Absolute path to the packed tar.gz on this runner (dry run only)
   url:
     description: Application origin
   revision:

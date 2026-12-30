@@ -29,24 +29,37 @@ jobs:
       - run: npm run test --if-present
       - name: Проверить упаковку Вайбкода без ключей
         uses: ./
-      - run: npm run build
+      - run: |
+          printf '{"revision":"%s"}\n' "$GITHUB_SHA" > public/vibecode-build.json
+          cp public/vibecode-build.json server/vibecode-build.json
+          npm run build
       - name: Проверить архив обычного Starter
+        id: pack
         uses: ./
         with:
           profile: nitro
-      - name: Chromium на собранном приложении
+      - name: Chromium на распакованном приложении
+        env:
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts playwright@1.58.2
           "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
-          PORT=4173 HOST=127.0.0.1 node .output/server/index.mjs >"$RUNNER_TEMP/template.log" 2>&1 &
+          mkdir "$RUNNER_TEMP/preview"
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP/preview"
+          cd "$RUNNER_TEMP/preview"
+          jq -e --arg sha "$GITHUB_SHA" '.revision == $sha' public/vibecode-build.json
+          PORT=4173 HOST=127.0.0.1 NUXT_VIBE_REVISION=old node server/index.mjs >"$RUNNER_TEMP/template.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl -fsSL --retry 25 --retry-all-errors --retry-delay 1 http://127.0.0.1:4173/ -o /dev/null || { cat "$RUNNER_TEMP/template.log"; exit 1; }
+          curl -fsS http://127.0.0.1:4173/api/health | jq -e --arg sha "$GITHUB_SHA" '.ok and .revision == $sha'
+          cd "$GITHUB_WORKSPACE"
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/browser.cjs
       - name: Опциональная PWA-сборка и офлайн-проверка
         run: |
           set -euo pipefail
+          rm public/vibecode-build.json
           cp project.config.json "$RUNNER_TEMP/project-config.json"
           trap 'cp "$RUNNER_TEMP/project-config.json" project.config.json; npm run site-files' EXIT
           node tests/config-fixture.mjs

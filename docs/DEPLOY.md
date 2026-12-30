@@ -2,7 +2,7 @@
 
 ## Битрикс24 Вайбкод
 
-Для Starter используйте [инструкцию по деплою через GitHub Actions](VIBECODE.md#github-actions).
+Для Starter используйте [инструкцию по деплою через GitHub Actions](VIBECODE.md#github-actions). Для локальной упаковки и проверки снимков используйте [справочник CLI](VIBECODE-CLI.md).
 
 ## Собственный сервер без Docker
 
