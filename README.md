@@ -6,7 +6,7 @@
 
 [![Starter — готовый шаблон приложения](screenshots/readme-cover.webp)](https://starter.templates.bx-shef.by/)
 
-![Nuxt](https://img.shields.io/badge/Nuxt-TypeScript-4B3CD0) ![Node.js](https://img.shields.io/badge/Node.js-24-4B3CD0) [![MIT](https://img.shields.io/badge/license-MIT-4B3CD0)](LICENSE)
+![Nuxt](https://img.shields.io/badge/Nuxt-TypeScript-4B3CD0) ![Node.js](https://img.shields.io/badge/Node.js-24-4B3CD0) [![MIT](https://img.shields.io/badge/license-MIT-4B3CD0)](LICENSE) [![Поддерживается деплой в Битрикс24 Вайбкод](https://img.shields.io/badge/%D0%91%D0%B8%D1%82%D1%80%D0%B8%D0%BA%D1%8124-%D0%92%D0%B0%D0%B9%D0%B1%D0%BA%D0%BE%D0%B4-147D93)](docs/VIBECODE.md#github-actions)
 
 [Открыть демо](https://starter.templates.bx-shef.by/) · [Мобильный экран](screenshots/mobile.png) · [Архитектура, MCP, Skills и промпт для адаптации](AGENTS.md) · [Исходный шаблон](https://github.com/nuxt-ui-templates/starter/tree/18e94548e88e95ad00f3d13c1450e3b7e22cd89d)
 
@@ -133,13 +133,14 @@ PWA работает для корневого пути домена. При о�
 кеширования под архитектуру проекта и используйте PWA лишь после её проверки.
 
 ## Развёртывание
-Для деплоя обычного Starter на закрытый сервер STANDALONE или приложение GALAXY_APP откройте Actions → Вайбкод → Run workflow. [Настройка сервера и GitHub Actions](docs/VIBECODE.md#github-actions).
 
-- Битрикс24 Вайбкод — [официальный быстрый старт](https://vibecode.bitrix24.tech/docs/quickstart) и [публикация в каталоге](https://apidocs.bitrix24.ru/ai-tools/vibecode-tools.html#catalog).
-- Своя инфраструктура с Docker или статическим/Node-хостингом — [справочные команды и CI/CD](docs/DEPLOY.md).
-- Для существующего проекта используйте его инструкцию по размещению и доступную инфраструктуру.
+### Битрикс24 Вайбкод
 
-Все варианты и порядок проверки собраны в [руководстве по развёртыванию](docs/DEPLOY.md).
+Один раз [настройте доступ GitHub к своему серверу Вайбкода](docs/VIBECODE.md#github-actions). Для каждого деплоя откройте **Actions → Вайбкод → Run workflow**. GitHub соберёт Starter из ветки `main` и отправит его на выбранный сервер.
+
+### Своя инфраструктура
+
+Если в проекте уже есть CI/CD, используйте его. Для нового сервера выберите [способ запуска с Docker, Node.js или статическим хостингом](docs/DEPLOY.md#собственный-сервер-без-docker).
 
 ## Метаданные демонстрационной сборки
 
