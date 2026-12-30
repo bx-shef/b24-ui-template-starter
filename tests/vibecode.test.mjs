@@ -49,7 +49,7 @@ test('source uses only the selected files from HEAD, including on update', (t) =
   assert.equal(pack(dir, 'static').config.runtime, 'static')
   writeFileSync(join(dir, 'app/.env.local'), 'private')
   commit()
-  for (const profile of ['source', 'static']) assert.throws(() => pack(dir, profile), /секрет/)
+  for (const profile of ['source', 'static']) assert.throws(() => pack(dir, profile), /СЃРµРєСЂРµС‚/)
 })
 
 test('rejects symlinks and unknown profiles', (t) => {
@@ -79,6 +79,24 @@ test('manual workflow reads the current snapshot before sending the archive', as
     : send(url, init)
   await deploy(bundle, { ...options, baseVersionId: 'current' }, withHistory)
   assert.equal(JSON.parse(requests.find(request => request.init.method === 'POST').init.body).baseVersionId, 'v4')
+})
+
+test('current with empty history allows a new server and protects an existing deployment', async () => {
+  for (const port of [null, 3000]) {
+    const { requests, send } = gateway({ success: true, data: success }, { ...server, deployPort: port })
+    const withEmptyHistory = (url, init) => url.endsWith('/sources')
+      ? Response.json({ success: true, data: { currentVersionId: null } })
+      : send(url, init)
+    const result = deploy(bundle, { ...options, baseVersionId: 'current' }, withEmptyHistory)
+    if (port) {
+      await assert.rejects(result, /исходную версию/)
+      assert.ok(requests.every(request => request.init.method === 'GET'))
+    } else {
+      await result
+      const post = requests.find(request => request.init.method === 'POST')
+      assert.equal(JSON.parse(post.init.body).baseVersionId, undefined)
+    }
+  }
 })
 
 test('first deployment and update use the same URL and an explicit baseline', async () => {
@@ -132,9 +150,9 @@ test('requires positive health evidence and refuses unsafe targets or missing en
 test('updates require an explicit baseline and verify the application origin', async () => {
   const target = { ...server, deployPort: 3000, appUrl: 'https://original.example' }
   const { send, requests } = gateway({ success: true, data: success }, target)
-  await assert.rejects(deploy(bundle, options, send), /версию/)
+  await assert.rejects(deploy(bundle, options, send), /РІРµСЂСЃРёСЋ/)
   assert.equal(requests.length, 2)
-  await assert.rejects(deploy(bundle, { ...options, baseVersionId: 'v1' }, send), /адрес/)
+  await assert.rejects(deploy(bundle, { ...options, baseVersionId: 'v1' }, send), /Р°РґСЂРµСЃ/)
 })
 
 test('no snapshot is preferable to guessing an unrelated version', async () => {

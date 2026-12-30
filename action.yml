@@ -8,7 +8,7 @@ inputs:
     description: UUID of the GALAXY_APP or STANDALONE server
     required: false
   base:
-    description: Source snapshot the change was based on, e.g. v3
+    description: Source snapshot ID (e.g. v3), or current to read the server snapshot before deploying
     required: false
   deploy:
     description: Set true to send the archive with VIBE_API_KEY and VIBE_ENV_JSON from step env
