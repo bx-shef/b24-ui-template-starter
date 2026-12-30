@@ -5,7 +5,7 @@ inputs:
     description: Profile in the checked-out vibecode.json
     default: source
   server:
-    description: UUID of the GALAXY_APP or STANDALONE server
+    description: UUID of the STANDALONE server or GALAXY_APP application. Galaxy requires VIBE_GALAXY_ID and full VIBE_ENV_JSON in step env.
     required: false
   base:
     description: Source snapshot ID (e.g. v3), or current to read the server snapshot before deploying
