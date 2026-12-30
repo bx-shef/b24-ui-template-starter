@@ -138,6 +138,10 @@ export async function deploy(bundle, options, send = fetch) {
   check(Buffer.byteLength(body) <= 96 * 1024 * 1024, 'Тело запроса превышает 96 МиБ')
   const { data, warnings } = await api(path + '/deploy', body)
   const operation = /^[\w-]{1,100}$/.test(data.operationId ?? '') ? data.operationId : ''
+  check(!data.steps?.some(step => step.step === 'hardening'),
+    'Возможен запуск с правами администратора. Проверьте hardening перед повтором. Операция ' + operation)
+  check(!data.steps?.some(step => ['app_root', 'service_user', 'data_dirs'].includes(step.step) && step.status !== 'ok'),
+    'Не подтверждены главная страница или права приложения. Проверьте журнал операций ' + operation)
   const health = data.steps?.find(step => step.step === 'healthcheck')
   const launchStep = server.kind === 'STANDALONE' ? 'start' : 'build'
   check(data.steps?.some(step => step.step === launchStep && step.status === 'ok')

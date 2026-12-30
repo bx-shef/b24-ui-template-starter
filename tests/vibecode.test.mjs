@@ -214,3 +214,10 @@ test('one-click deployment rejects another repository or missing data settings b
   await assert.rejects(deploy(chat, current, send), /CHAT_DATA_DIR/)
   assert.ok(requests.every(request => request.init.method === 'GET'))
 })
+
+test('successful health does not mask a broken root or permission fallback', async () => {
+  for (const step of ['app_root', 'hardening', 'service_user', 'data_dirs']) {
+    const data = { ...success, steps: [...success.steps, { step, status: 'warning' }] }
+    await assert.rejects(deploy(bundle, options, gateway({ success: true, data }).send), /hardening|главная/)
+  }
+})
