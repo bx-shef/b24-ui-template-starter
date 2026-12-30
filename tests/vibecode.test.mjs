@@ -72,6 +72,33 @@ function gateway(result, resource = server) {
   return { requests, send }
 }
 
+test('manual workflow reads the current snapshot before sending the archive', async () => {
+  const { requests, send } = gateway({ success: true, data: success }, { ...server, deployPort: 3000 })
+  const withHistory = (url, init) => url.endsWith('/sources')
+    ? Response.json({ success: true, data: { currentVersionId: 'v4' } })
+    : send(url, init)
+  await deploy(bundle, { ...options, baseVersionId: 'current' }, withHistory)
+  assert.equal(JSON.parse(requests.find(request => request.init.method === 'POST').init.body).baseVersionId, 'v4')
+})
+
+test('current with empty history allows a new server and protects an existing deployment', async () => {
+  for (const port of [null, 3000]) {
+    const { requests, send } = gateway({ success: true, data: success }, { ...server, deployPort: port })
+    const withEmptyHistory = (url, init) => url.endsWith('/sources')
+      ? Response.json({ success: true, data: { currentVersionId: null } })
+      : send(url, init)
+    const result = deploy(bundle, { ...options, baseVersionId: 'current' }, withEmptyHistory)
+    if (port) {
+      await assert.rejects(result, /исходную версию/)
+      assert.ok(requests.every(request => request.init.method === 'GET'))
+    } else {
+      await result
+      const post = requests.find(request => request.init.method === 'POST')
+      assert.equal(JSON.parse(post.init.body).baseVersionId, undefined)
+    }
+  }
+})
+
 test('first deployment and update use the same URL and an explicit baseline', async () => {
   const { requests, send } = gateway({ success: true, data: success })
   const first = await deploy(bundle, options, send)

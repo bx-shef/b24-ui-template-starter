@@ -74,18 +74,14 @@ function parseEnv(json, key) {
 }
 
 export async function deploy(bundle, options, send = fetch) {
-  const { serverId, key, baseVersionId, envJson } = options
+  const { serverId, key, envJson } = options
+  let { baseVersionId } = options
   check(/^vibe_api_\S+$/.test(key), 'Нужен личный VIBE_API_KEY')
   check(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(serverId), 'Неверный UUID сервера')
-  check(!baseVersionId || baseVersionId === 'unversioned' || /^v[1-9]\d*$/.test(baseVersionId), 'Неверный baseVersionId')
+  check(!baseVersionId || baseVersionId === 'current' || baseVersionId === 'unversioned' || /^v[1-9]\d*$/.test(baseVersionId), 'Неверный baseVersionId')
   const env = parseEnv(envJson, key)
   const { revision, config, archive, revisionEnv = 'VIBE_REVISION' } = bundle
   check(/^[A-Z_][A-Z0-9_]*$/.test(revisionEnv) && revisionEnv !== 'PORT' && !Object.hasOwn(env, revisionEnv), 'Недопустимое имя revisionEnv')
-  const body = JSON.stringify({
-    ...config, source: { content: archive.toString('base64') }, showInBitrix24: false,
-    env: { ...env, [revisionEnv]: revision }, baseVersionId: baseVersionId === 'unversioned' ? undefined : baseVersionId || undefined
-  })
-  check(Buffer.byteLength(body) <= 96 * 1024 * 1024, 'Тело запроса превышает 96 МиБ')
   async function api(path, payload) {
     const res = await send('https://vibecode.bitrix24.tech/v1' + path, {
       method: payload ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(payload ? 900000 : 30000),
@@ -105,9 +101,19 @@ export async function deploy(bundle, options, send = fetch) {
   const { data: server } = await api(path)
   check(server.id === serverId && ['GALAXY_APP', 'STANDALONE'].includes(server.kind), 'Ожидается приложение Galaxy или отдельный сервер')
   check(server.accessPolicy === 'OWNER_ONLY', 'Допускается только тестовое приложение OWNER_ONLY')
+  if (baseVersionId === 'current') {
+    const { data: history } = await api(path + '/sources')
+    baseVersionId = history.currentVersionId
+    check(baseVersionId == null || /^v[1-9]\d*$/.test(baseVersionId), 'Недопустимый номер снимка сервера')
+  }
   if (server.deployPort && !baseVersionId) {
     throw new DeployError('Для обновления укажите исходную версию vN. Если снимки недоступны, явно задайте unversioned')
   }
+  const body = JSON.stringify({
+    ...config, source: { content: archive.toString('base64') }, showInBitrix24: false,
+    env: { ...env, [revisionEnv]: revision }, baseVersionId: baseVersionId === 'unversioned' ? undefined : baseVersionId || undefined
+  })
+  check(Buffer.byteLength(body) <= 96 * 1024 * 1024, 'Тело запроса превышает 96 МиБ')
   const { data, warnings } = await api(path + '/deploy', body)
   const operation = /^[\w-]{1,100}$/.test(data.operationId ?? '') ? data.operationId : ''
   const health = data.steps?.find(step => step.step === 'healthcheck')

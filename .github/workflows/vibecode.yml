@@ -1,28 +1,14 @@
 name: Вайбкод
 on:
   workflow_dispatch:
-    inputs:
-      profile:
-        description: Профиль сборки
-        type: choice
-        options: [source, nitro, vibe]
-        default: vibe
-      base:
-        description: Исходный снимок сервера, например v3
-        type: string
-      deploy:
-        description: Отправить на закрытый тестовый сервер
-        type: boolean
-        default: true
 permissions:
   contents: read
 concurrency:
   group: vibecode-test
   cancel-in-progress: false
-env:
-  VIBE_PROFILE: ${{ inputs.profile }}
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -33,34 +19,12 @@ jobs:
         with:
           node-version: 24
       - run: npm test
-      - if: env.VIBE_PROFILE == 'nitro'
-        run: npm ci && npm run build
-      - if: env.VIBE_PROFILE == 'vibe'
-        run: |
-          npm install --global pnpm@12.10.0
-          npm run build:vibe
+      - run: npm ci && npm run build
       - uses: ./
         with:
-          profile: ${{ env.VIBE_PROFILE }}
-      - if: env.VIBE_PROFILE == 'vibe'
-        name: Проверить вход из каталога и через OAuth
-        run: |
-          set -euo pipefail
-          PORT=4173 HOST=127.0.0.1 NUXT_VIBE_REVISION="$GITHUB_SHA" node vibe-dist/server/index.mjs &
-          pid=$!
-          trap 'kill "$pid"' EXIT
-          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/api/health | jq -e --arg sha "$GITHUB_SHA" '.ok and .revision == $sha'
-          for route in / /vibe; do
-            curl -fsS "http://127.0.0.1:4173$route" -o "$RUNNER_TEMP/portal-page"
-            grep -Fq 'Сделки в Битрикс24' "$RUNNER_TEMP/portal-page"
-          done
-      - if: env.VIBE_PROFILE != 'source'
-        name: Сохранить проверенную сборку
-        run: |
-          if [[ "$VIBE_PROFILE" == vibe ]]; then dir=vibe-dist; else dir=.output; fi
-          tar -czf "$RUNNER_TEMP/starter-build.tgz" "$dir"
-      - if: env.VIBE_PROFILE != 'source'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+          profile: nitro
+      - run: tar -czf "$RUNNER_TEMP/starter-build.tgz" .output
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: starter-build
           path: ${{ runner.temp }}/starter-build.tgz
@@ -68,7 +32,6 @@ jobs:
           if-no-files-found: error
   deploy:
     needs: build
-    if: inputs.deploy
     environment: vibecode-test
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -79,28 +42,25 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
-      - if: env.VIBE_PROFILE != 'source'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: starter-build
           path: ${{ runner.temp }}
-      - if: env.VIBE_PROFILE != 'source'
-        run: tar -xzf "$RUNNER_TEMP/starter-build.tgz"
+      - run: tar -xzf "$RUNNER_TEMP/starter-build.tgz"
       - id: send
         uses: ./
         env:
           VIBE_API_KEY: ${{ secrets.VIBE_API_KEY }}
-          VIBE_ENV_JSON: ${{ secrets.VIBE_ENV_JSON }}
+          VIBE_ENV_JSON: '{}'
         with:
-          profile: ${{ env.VIBE_PROFILE }}
+          profile: nitro
           server: ${{ secrets.VIBE_SERVER_ID || vars.VIBE_SERVER_ID }}
-          base: ${{ inputs.base }}
+          base: current
           deploy: 'true'
       - name: Записать результат
         env:
-          BASE: ${{ inputs.base }}
           SNAPSHOT: ${{ steps.send.outputs.version }}
           OPERATION: ${{ steps.send.outputs.operation }}
           HEALTH: ${{ steps.send.outputs.health }}
         run: |
-          printf 'Starter `%s`, profile `%s`, base `%s`, snapshot `%s`, operation `%s`, health `%s`\n' "$GITHUB_SHA" "$VIBE_PROFILE" "$BASE" "$SNAPSHOT" "$OPERATION" "$HEALTH" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Starter `%s`, snapshot `%s`, operation `%s`, health `%s`\n' "$GITHUB_SHA" "$SNAPSHOT" "$OPERATION" "$HEALTH" >> "$GITHUB_STEP_SUMMARY"
