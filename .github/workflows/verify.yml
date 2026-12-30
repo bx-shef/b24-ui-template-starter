@@ -31,6 +31,7 @@ jobs:
         uses: ./
       - run: |
           printf '{"revision":"%s"}\n' "$GITHUB_SHA" > public/vibecode-build.json
+          cp public/vibecode-build.json server/vibecode-build.json
           npm run build
       - name: Проверить архив обычного Starter
         id: pack

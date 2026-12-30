@@ -22,6 +22,7 @@ jobs:
       - run: npm ci
       - run: |
           printf '{"revision":"%s"}\n' "$GITHUB_SHA" > public/vibecode-build.json
+          cp public/vibecode-build.json server/vibecode-build.json
           npm run build
       - id: pack
         uses: ./

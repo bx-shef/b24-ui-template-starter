@@ -202,3 +202,15 @@ test('one-click standalone update preserves the existing env unless a complete r
     assert.ok(requests.every(r => r.init.method === 'GET'))
   }
 })
+
+test('one-click deployment rejects another repository or missing data settings before POST', async () => {
+  const target = { ...server, kind: 'STANDALONE', displayName: 'owner/app' }
+  const { requests, send } = gateway({ success: true, data: success }, target)
+  const current = { ...options, repository: 'owner/app', baseVersionId: 'current' }
+  for (const repository of ['', 'owner/other']) {
+    await assert.rejects(deploy(bundle, { ...current, repository }, send), /назначение/)
+  }
+  const chat = { ...bundle, config: { ...bundle.config, dataDirs: ['/opt/data/b24-chat'] } }
+  await assert.rejects(deploy(chat, current, send), /CHAT_DATA_DIR/)
+  assert.ok(requests.every(request => request.init.method === 'GET'))
+})

@@ -1,5 +1,7 @@
+import build from '../vibecode-build.json'
+
 export default defineEventHandler((event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  const { vibeBuiltRevision, vibeRevision } = useRuntimeConfig(event)
-  return { ok: true, revision: vibeBuiltRevision || vibeRevision }
+  const { vibeRevision } = useRuntimeConfig(event)
+  return { ok: true, revision: build.revision || vibeRevision }
 })

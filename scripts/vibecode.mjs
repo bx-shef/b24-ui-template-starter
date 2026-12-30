@@ -27,10 +27,14 @@ export function pack(cwd, profile = 'source') {
   const revision = git('rev-parse', 'HEAD').toString().trim()
   const profiles = JSON.parse(git('show', revision + ':vibecode.json').toString())
   check(Object.hasOwn(profiles, profile), 'Неизвестный профиль vibecode.json')
-  const { files, directory, runtime, install, start, healthPath = '/', revisionEnv, revisionFile } = profiles[profile]
+  const { files, dataDirs, directory, runtime, install, start, healthPath = '/', revisionEnv, revisionFile } = profiles[profile]
   check(typeof runtime === 'string' && (runtime === 'static' || (typeof start === 'string' && start.trim())),
     'Укажите runtime и start для серверного приложения')
   check(typeof healthPath === 'string' && healthPath.startsWith('/'), 'Неверный healthPath')
+  if (dataDirs !== undefined) {
+    check(Array.isArray(dataDirs) && dataDirs.length === 1 && typeof dataDirs[0] === 'string'
+      && /^\/opt\/data\/b24-[a-z0-9-]+$/.test(dataDirs[0]), 'Недопустимый каталог данных')
+  }
   let archive
   if (directory) {
     check(!files && /^[a-zA-Z0-9_.-]+$/.test(directory) && !['.', '..', '.git'].includes(directory), 'Неверный каталог сборки')
@@ -59,7 +63,7 @@ export function pack(cwd, profile = 'source') {
     archive = git('archive', '--format=tar.gz', revision, '--', ...files)
   }
   check(archive.length < 72 * 1024 * 1024, 'Архив слишком большой для source.content')
-  return { revision, archive, revisionEnv, config: { runtime, start, install, healthPath, port: 3000 } }
+  return { revision, archive, revisionEnv, config: { runtime, start, install, healthPath, port: 3000, ...(dataDirs ? { dataDirs } : {}) } }
 }
 
 function parseEnv(json, key) {
@@ -105,6 +109,14 @@ export async function deploy(bundle, options, send = fetch) {
   check(server.id === serverId && ['GALAXY_APP', 'STANDALONE'].includes(server.kind), 'Ожидается приложение Galaxy или отдельный сервер')
   check(server.accessPolicy === 'OWNER_ONLY', 'Допускается только тестовое приложение OWNER_ONLY')
   check(!preserve || server.kind === 'STANDALONE', 'Без сохранения .env укажите полный VIBE_ENV_JSON')
+  if (options.repository !== undefined) {
+    check(options.repository && server.kind === 'STANDALONE' && server.displayName === options.repository,
+      'Проверьте назначение сервера STANDALONE и его отображаемое имя owner/repo')
+  }
+  if (config.dataDirs) {
+    check(server.kind === 'STANDALONE' && env.CHAT_DATA_DIR === config.dataDirs[0],
+      'Укажите полный VIBE_ENV_JSON с CHAT_DATA_DIR из профиля приложения')
+  }
   if (baseVersionId === 'current') {
     if (server.deployPort) {
       check(server.deployPort === config.port && (!server.runtimeId || server.runtimeId === config.runtime)
@@ -157,6 +169,7 @@ if (import.meta.main) {
     if (action ? env.INPUT_DEPLOY === 'true' : process.argv.includes('--deploy')) {
       const result = await deploy(bundle, {
         key: env.VIBE_API_KEY, envJson: env.VIBE_ENV_JSON,
+        repository: action && env.INPUT_BASE === 'current' ? (env.GITHUB_REPOSITORY || '') : undefined,
         serverId: action ? env.INPUT_SERVER : env.VIBE_SERVER_ID,
         baseVersionId: action ? env.INPUT_BASE : env.VIBE_BASE_VERSION_ID
       })
