@@ -1,4 +1,5 @@
 export default defineEventHandler((event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  return { ok: true, revision: useRuntimeConfig(event).vibeRevision }
+  const { vibeBuiltRevision, vibeRevision } = useRuntimeConfig(event)
+  return { ok: true, revision: vibeBuiltRevision || vibeRevision }
 })

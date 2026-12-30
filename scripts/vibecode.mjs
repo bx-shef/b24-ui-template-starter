@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, lstatSync, readFileSync, readdirSync } from 'node:fs'
+import { appendFileSync, lstatSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 class DeployError extends Error {}
@@ -79,7 +79,10 @@ export async function deploy(bundle, options, send = fetch) {
   check(/^vibe_api_\S+$/.test(key), 'Нужен личный VIBE_API_KEY')
   check(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(serverId), 'Неверный UUID сервера')
   check(!baseVersionId || baseVersionId === 'current' || baseVersionId === 'unversioned' || /^v[1-9]\d*$/.test(baseVersionId), 'Неверный baseVersionId')
-  const env = parseEnv(envJson, key)
+  // Only a workflow using the current snapshot can rely on the existing server file.
+  // The API replaces that file even for env: {}. Never send env alongside preserveEnv.
+  const preserve = baseVersionId === 'current' && !envJson && !bundle.config.install
+  const env = preserve ? {} : parseEnv(envJson, key)
   const { revision, config, archive, revisionEnv = 'VIBE_REVISION' } = bundle
   check(/^[A-Z_][A-Z0-9_]*$/.test(revisionEnv) && revisionEnv !== 'PORT' && !Object.hasOwn(env, revisionEnv), 'Недопустимое имя revisionEnv')
   async function api(path, payload) {
@@ -101,7 +104,13 @@ export async function deploy(bundle, options, send = fetch) {
   const { data: server } = await api(path)
   check(server.id === serverId && ['GALAXY_APP', 'STANDALONE'].includes(server.kind), 'Ожидается приложение Galaxy или отдельный сервер')
   check(server.accessPolicy === 'OWNER_ONLY', 'Допускается только тестовое приложение OWNER_ONLY')
+  check(!preserve || server.kind === 'STANDALONE', 'Без сохранения .env укажите полный VIBE_ENV_JSON')
   if (baseVersionId === 'current') {
+    if (server.deployPort) {
+      check(server.deployPort === config.port && (!server.runtimeId || server.runtimeId === config.runtime)
+        && (config.runtime === 'static' || !server.startCommand || server.startCommand === config.start),
+      'Параметры занятого сервера отличаются. Проверьте назначение и версию вручную')
+    }
     const { data: history } = await api(path + '/sources')
     baseVersionId = history.currentVersionId
     check(baseVersionId == null || /^v[1-9]\d*$/.test(baseVersionId), 'Недопустимый номер снимка сервера')
@@ -111,7 +120,8 @@ export async function deploy(bundle, options, send = fetch) {
   }
   const body = JSON.stringify({
     ...config, source: { content: archive.toString('base64') }, showInBitrix24: false,
-    env: { ...env, [revisionEnv]: revision }, baseVersionId: baseVersionId === 'unversioned' ? undefined : baseVersionId || undefined
+    ...(preserve ? { preserveEnv: true } : { env: { ...env, [revisionEnv]: revision } }),
+    baseVersionId: baseVersionId === 'unversioned' ? undefined : baseVersionId || undefined
   })
   check(Buffer.byteLength(body) <= 96 * 1024 * 1024, 'Тело запроса превышает 96 МиБ')
   const { data, warnings } = await api(path + '/deploy', body)
@@ -157,6 +167,11 @@ if (import.meta.main) {
         for (const [name, value] of Object.entries(result)) appendFileSync(env.GITHUB_OUTPUT, name + '=' + value + '\n')
       }
     } else {
+      if (action) {
+        const archive = join(mkdtempSync(join(env.RUNNER_TEMP, 'vibecode-')), 'vibecode.tgz')
+        writeFileSync(archive, bundle.archive, { flag: 'wx', mode: 0o600 })
+        appendFileSync(env.GITHUB_OUTPUT, 'archive=' + archive + '\n')
+      }
       console.log('Dry run. Запросы не отправлены.')
     }
   } catch (error) {

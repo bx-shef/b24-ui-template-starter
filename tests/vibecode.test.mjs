@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -13,7 +13,7 @@ const success = {
   steps: [{ step: 'build', status: 'ok' }, { step: 'healthcheck', status: 'ok', httpCode: 200 }],
   appUrl: 'https://example.vibecode.bitrix24.tech', autoSaved: true, status: 'running'
 }
-const bundle = { revision: 'a'.repeat(40), archive: Buffer.from('fixture'), config: { runtime: 'node24' } }
+const bundle = { revision: 'a'.repeat(40), archive: Buffer.from('fixture'), config: { runtime: 'node24', port: 3000, start: 'node server/index.mjs' } }
 
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'vibe-test-'))
@@ -168,5 +168,37 @@ test('Starter archive contains all root imports and Nitro health handler', () =>
   for (const name of ['nuxt.config.ts', 'project.config.json', 'template-build.json', 'project-meta.ts',
     'package.json', 'package-lock.json', 'scripts/site-files.mjs', 'app/app.vue', 'server/api/health.get.ts']) {
     assert.ok(paths.includes(name), name)
+  }
+})
+
+test('dry-run Action exposes the actual packed archive without a server or key', (t) => {
+  const { dir } = fixture(t)
+  const output = join(dir, 'output')
+  execFileSync(process.execPath, [join(process.cwd(), 'scripts/vibecode.mjs')], {
+    cwd: dir,
+    env: { PATH: process.env.PATH, INPUT_PROFILE: 'static', INPUT_DEPLOY: 'false', GITHUB_ACTIONS: 'true', RUNNER_TEMP: dir, GITHUB_OUTPUT: output }
+  })
+  const archive = readFileSync(output, 'utf8').trim().split('=')[1]
+  assert.equal(execFileSync('tar', ['-xzOf', archive, './index.js']).toString(), 'first')
+})
+
+test('one-click standalone update preserves the existing env unless a complete replacement is supplied', async () => {
+  const resource = { ...server, kind: 'STANDALONE', deployPort: 3000, startCommand: bundle.config.start, runtimeId: 'node24' }
+  const data = { ...success, steps: [{ step: 'start', status: 'ok' }, success.steps[1]], source: { savedVersionId: 'v4' } }
+  for (const envJson of ['', options.envJson]) {
+    const { send, requests } = gateway({ success: true, data }, resource)
+    const withHistory = (url, init) => url.endsWith('/sources')
+      ? Response.json({ success: true, data: { currentVersionId: 'v3' } })
+      : send(url, init)
+    await deploy(bundle, { ...options, envJson, baseVersionId: 'current' }, withHistory)
+    const body = JSON.parse(requests.at(-1).init.body)
+    assert.equal(body.baseVersionId, 'v3')
+    assert.equal(body.preserveEnv, envJson ? undefined : true)
+    assert.deepEqual(body.env, envJson ? { FEATURE: 'yes', VIBE_REVISION: bundle.revision } : undefined)
+  }
+  for (const overrides of [{ runtimeId: 'static' }, { deployPort: 8080 }, { startCommand: 'node other.mjs' }, { kind: 'GALAXY_APP' }]) {
+    const { send, requests } = gateway(null, { ...resource, ...overrides })
+    await assert.rejects(deploy(bundle, { ...options, baseVersionId: 'current', envJson: '' }, send), /сервера отличаются|VIBE_ENV_JSON/)
+    assert.ok(requests.every(r => r.init.method === 'GET'))
   }
 })

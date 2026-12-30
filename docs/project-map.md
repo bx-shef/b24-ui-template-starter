@@ -1,6 +1,6 @@
 # Карта проекта Starter
 
-Последняя сверка — 2026-12-28.
+Последняя сверка — 2026-12-30.
 
 ## Основной сценарий
 
@@ -37,6 +37,8 @@ npm run build
 Создайте ветку от актуальной `main`. Следуйте [правилам проекта](../AGENTS.md), приложите результаты проверки к PR. После ревью и успешного CI изменения попадают в `main`.
 
 [Template images](https://github.com/bx-shef/b24-ui/actions/workflows/template-images.yml) собирает демо из `main` по [каталогу](https://github.com/bx-shef/b24-ui/blob/main/docs/content/templates.yml). Сборка заменяет [локальную заготовку](../template-build.json). В [манифесте стенда](https://starter.templates.bx-shef.by/template-build.json) сравните `sourceSha` с [последним коммитом](https://github.com/bx-shef/b24-ui-template-starter/commits/main/). Поле `runId` указывает на запуск сборки в b24-ui. При расхождении проверьте [порядок выкладки](https://github.com/bx-shef/b24-ui/blob/main/deploy/templates/README.md). Обновлять SHA вручную не требуется.
+
+[Вайбкод](VIBECODE.md) запускается вручную из main. [Workflow](../.github/workflows/vibecode.yml) собирает профиль `nitro` из [vibecode.json](../vibecode.json) и передаёт архив отдельному заданию с окружением `vibecode-test`. CI запускает распакованный архив без ключей и проверяет `/api/health`, SHA и браузерные сценарии. [Справочник Action и CLI](VIBECODE-CLI.md) описывает контроль версии и восстановление.
 
 ## Открытые задачи
 
