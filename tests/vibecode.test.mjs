@@ -7,8 +7,9 @@ import test from 'node:test'
 import { deploy, pack } from '../scripts/vibecode.mjs'
 
 const serverId = '11111111-2222-3333-4444-555555555555'
-const options = { serverId, key: 'vibe_api_fixture', envJson: '{"FEATURE":"yes"}' }
-const server = { id: serverId, kind: 'GALAXY_APP', accessPolicy: 'OWNER_ONLY' }
+const galaxyId = 'aaaaaaaa-2222-3333-4444-555555555555'
+const options = { serverId, galaxyId, key: 'vibe_api_fixture', envJson: '{"FEATURE":"yes"}' }
+const server = { id: serverId, kind: 'GALAXY_APP', galaxyId, accessPolicy: 'OWNER_ONLY' }
 const success = {
   steps: [{ step: 'build', status: 'ok' }, { step: 'healthcheck', status: 'ok', httpCode: 200 }],
   appUrl: 'https://example.vibecode.bitrix24.tech', autoSaved: true, status: 'running'
@@ -130,7 +131,7 @@ test('standalone confirms service start, health and the snapshot from this deplo
   const resource = { ...server, kind: 'STANDALONE', deployPort: 3000 }
   const started = { ...success, steps: [{ step: 'start', status: 'ok' }, success.steps[1]], source: { savedVersionId: 'v3' } }
   const { send } = gateway({ success: true, data: started }, resource)
-  assert.equal((await deploy(bundle, { ...options, baseVersionId: 'v2' }, send)).version, 'v3')
+  assert.equal((await deploy(bundle, { ...options, galaxyId: undefined, baseVersionId: 'v2' }, send)).version, 'v3')
 })
 
 test('requires positive health evidence and refuses unsafe targets or missing environment', async () => {
@@ -190,7 +191,7 @@ test('one-click standalone update preserves the existing env unless a complete r
     const withHistory = (url, init) => url.endsWith('/sources')
       ? Response.json({ success: true, data: { currentVersionId: 'v3' } })
       : send(url, init)
-    await deploy(bundle, { ...options, envJson, baseVersionId: 'current' }, withHistory)
+    await deploy(bundle, { ...options, galaxyId: undefined, envJson, baseVersionId: 'current' }, withHistory)
     const body = JSON.parse(requests.at(-1).init.body)
     assert.equal(body.baseVersionId, 'v3')
     assert.equal(body.preserveEnv, envJson ? undefined : true)
@@ -198,7 +199,7 @@ test('one-click standalone update preserves the existing env unless a complete r
   }
   for (const overrides of [{ runtimeId: 'static' }, { deployPort: 8080 }, { startCommand: 'node other.mjs' }, { kind: 'GALAXY_APP' }]) {
     const { send, requests } = gateway(null, { ...resource, ...overrides })
-    await assert.rejects(deploy(bundle, { ...options, baseVersionId: 'current', envJson: '' }, send), /сервера отличаются|VIBE_ENV_JSON/)
+    await assert.rejects(deploy(bundle, { ...options, galaxyId: undefined, baseVersionId: 'current', envJson: '' }, send), /сервера отличаются|VIBE_ENV_JSON/)
     assert.ok(requests.every(r => r.init.method === 'GET'))
   }
 })
@@ -206,7 +207,7 @@ test('one-click standalone update preserves the existing env unless a complete r
 test('one-click deployment rejects another repository or missing data settings before POST', async () => {
   const target = { ...server, kind: 'STANDALONE', displayName: 'owner/app' }
   const { requests, send } = gateway({ success: true, data: success }, target)
-  const current = { ...options, repository: 'owner/app', baseVersionId: 'current' }
+  const current = { ...options, galaxyId: undefined, repository: 'owner/app', baseVersionId: 'current' }
   for (const repository of ['', 'owner/other']) {
     await assert.rejects(deploy(bundle, { ...current, repository }, send), /назначение/)
   }
@@ -219,5 +220,50 @@ test('successful health does not mask a broken root or permission fallback', asy
   for (const step of ['app_root', 'hardening', 'service_user', 'data_dirs']) {
     const data = { ...success, steps: [...success.steps, { step, status: 'warning' }] }
     await assert.rejects(deploy(bundle, options, gateway({ success: true, data }).send), /hardening|главная/)
+  }
+})
+
+test('Galaxy requires explicit owner, host, application, environment and storage before POST', async () => {
+  const target = { ...server, displayName: 'owner/app' }
+  const current = { ...options, repository: target.displayName, baseVersionId: 'current' }
+  for (const [changes, resource] of [
+    [{ galaxyId: '' }], [{ galaxyId: 'bad' }], [{ galaxyId: serverId }],
+    [{ envJson: '' }], [{ envJson: 'null' }], [{ repository: 'other/app' }],
+    [{}, { kind: 'GALAXY' }], [{}, { kind: 'STANDALONE' }], [{}, { galaxyId: undefined }],
+    [{}, { galaxyId: serverId }], [{}, { id: galaxyId }], [{}, { accessPolicy: 'PUBLIC' }],
+    [{}, { access: { via: 'collaborator' } }]
+  ]) {
+    const { requests, send } = gateway(null, { ...target, ...resource })
+    await assert.rejects(deploy(bundle, { ...current, ...changes }, send))
+    assert.ok(requests.every(({ init }) => init.method === 'GET'))
+  }
+  const chat = { ...bundle, config: { ...bundle.config, dataDirs: ['/opt/data/b24-chat'] } }
+  for (const envJson of ['{}', '{"CHAT_DATA_DIR":"/opt/data/b24-chat"}']) {
+    const { requests, send } = gateway(null, target)
+    await assert.rejects(deploy(chat, { ...current, envJson }, send), /CHAT_DATA_DIR/)
+    assert.ok(requests.every(({ init }) => init.method === 'GET'))
+  }
+})
+
+test('Galaxy updates static and Nitro apps with full env and a private volume per app', async () => {
+  for (const config of [{ runtime: 'static', port: 3000 }, bundle.config, { ...bundle.config, dataDirs: ['/opt/data/b24-editor'] }]) {
+    const target = { ...server, displayName: 'owner/app', deployPort: 3000, runtimeId: config.runtime }
+    const { requests, send } = gateway({ success: true, data: success }, target)
+    const env = config.dataDirs ? { CHAT_DATA_DIR: '/data', FEATURE: 'yes' } : {}
+    const withHistory = (url, init) => url.endsWith('/sources')
+      ? Response.json({ success: true, data: { currentVersionId: 'v4' } })
+      : send(url, init)
+    const result = await deploy({ ...bundle, config }, {
+      ...options, repository: target.displayName, envJson: JSON.stringify(env), baseVersionId: 'current'
+    }, withHistory)
+    const post = requests.find(({ init }) => init.method === 'POST')
+    assert.ok(post.url.endsWith('/servers/' + serverId + '/deploy'))
+    const body = JSON.parse(post.init.body)
+    assert.equal(body.baseVersionId, 'v4')
+    assert.deepEqual(body.env, { ...env, VIBE_REVISION: bundle.revision })
+    assert.equal(body.dataDirs, undefined)
+    assert.equal(body.preserveEnv, undefined)
+    assert.equal(result.version, 'v2')
+    if (env.CHAT_DATA_DIR) assert.deepEqual(config.dataDirs, ['/opt/data/b24-editor'])
   }
 })

@@ -78,16 +78,22 @@ function parseEnv(json, key) {
 }
 
 export async function deploy(bundle, options, send = fetch) {
-  const { serverId, key, envJson } = options
+  const { serverId, key, envJson, galaxyId } = options
   let { baseVersionId } = options
   check(/^vibe_api_\S+$/.test(key), 'Нужен личный VIBE_API_KEY')
-  check(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(serverId), 'Неверный UUID сервера')
+  const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i
+  check(uuid.test(serverId), 'Неверный UUID сервера')
+  if (galaxyId) {
+    check(uuid.test(galaxyId) && galaxyId.toLowerCase() !== serverId.toLowerCase(), 'Проверьте VIBE_GALAXY_ID и UUID приложения')
+    check(envJson, 'Для Галактики укажите полный VIBE_ENV_JSON')
+  }
   check(!baseVersionId || baseVersionId === 'current' || baseVersionId === 'unversioned' || /^v[1-9]\d*$/.test(baseVersionId), 'Неверный baseVersionId')
   // Only a workflow using the current snapshot can rely on the existing server file.
   // The API replaces that file even for env: {}. Never send env alongside preserveEnv.
   const preserve = baseVersionId === 'current' && !envJson && !bundle.config.install
   const env = preserve ? {} : parseEnv(envJson, key)
-  const { revision, config, archive, revisionEnv = 'VIBE_REVISION' } = bundle
+  const config = { ...bundle.config }
+  const { revision, archive, revisionEnv = 'VIBE_REVISION' } = bundle
   check(/^[A-Z_][A-Z0-9_]*$/.test(revisionEnv) && revisionEnv !== 'PORT' && !Object.hasOwn(env, revisionEnv), 'Недопустимое имя revisionEnv')
   async function api(path, payload) {
     const res = await send('https://vibecode.bitrix24.tech/v1' + path, {
@@ -108,14 +114,20 @@ export async function deploy(bundle, options, send = fetch) {
   const { data: server } = await api(path)
   check(server.id === serverId && ['GALAXY_APP', 'STANDALONE'].includes(server.kind), 'Ожидается приложение Galaxy или отдельный сервер')
   check(server.accessPolicy === 'OWNER_ONLY', 'Допускается только тестовое приложение OWNER_ONLY')
-  check(!preserve || server.kind === 'STANDALONE', 'Без сохранения .env укажите полный VIBE_ENV_JSON')
+  check(!server.access, 'Нужна карточка владельца приложения')
+  if (galaxyId) {
+    check(server.kind === 'GALAXY_APP' && server.galaxyId === galaxyId, 'Приложение не принадлежит указанной Галактике')
+  } else {
+    check(server.kind === 'STANDALONE', 'Для GALAXY_APP нужны VIBE_GALAXY_ID и полный VIBE_ENV_JSON')
+  }
   if (options.repository !== undefined) {
-    check(options.repository && server.kind === 'STANDALONE' && server.displayName === options.repository,
-      'Проверьте назначение сервера STANDALONE и его отображаемое имя owner/repo')
+    check(options.repository && server.displayName === options.repository,
+      'Проверьте назначение приложения и его отображаемое имя owner/repo')
   }
   if (config.dataDirs) {
-    check(server.kind === 'STANDALONE' && env.CHAT_DATA_DIR === config.dataDirs[0],
-      'Укажите полный VIBE_ENV_JSON с CHAT_DATA_DIR из профиля приложения')
+    check(env.CHAT_DATA_DIR === (galaxyId ? '/data' : config.dataDirs[0]),
+      'Проверьте CHAT_DATA_DIR в VIBE_ENV_JSON для выбранного типа приложения')
+    if (galaxyId) delete config.dataDirs
   }
   if (baseVersionId === 'current') {
     if (server.deployPort) {
@@ -173,7 +185,8 @@ if (import.meta.main) {
     if (action ? env.INPUT_DEPLOY === 'true' : process.argv.includes('--deploy')) {
       const result = await deploy(bundle, {
         key: env.VIBE_API_KEY, envJson: env.VIBE_ENV_JSON,
-        repository: action && env.INPUT_BASE === 'current' ? (env.GITHUB_REPOSITORY || '') : undefined,
+        galaxyId: env.VIBE_GALAXY_ID,
+        repository: action ? (env.GITHUB_REPOSITORY || '') : undefined,
         serverId: action ? env.INPUT_SERVER : env.VIBE_SERVER_ID,
         baseVersionId: action ? env.INPUT_BASE : env.VIBE_BASE_VERSION_ID
       })

@@ -62,6 +62,7 @@ jobs:
         uses: ./
         env:
           VIBE_API_KEY: ${{ secrets.VIBE_API_KEY }}
+          VIBE_GALAXY_ID: ${{ secrets.VIBE_GALAXY_ID }}
           VIBE_ENV_JSON: ${{ secrets.VIBE_ENV_JSON }}
         with:
           profile: nitro
