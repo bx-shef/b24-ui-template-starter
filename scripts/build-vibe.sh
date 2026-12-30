@@ -8,7 +8,7 @@ mkdir "$tmp/app"
 git archive "$revision" | tar -x -C "$tmp/app"
 (
   cd "$tmp/app"
-  cp examples/vibe/vibe.vue app/pages/vibe.vue
+  cp examples/vibe/DealList.vue app/pages/vibe.vue
   cp examples/vibe/b24.get.ts server/api/b24.get.ts
   # The portal catalog opens /, while the OAuth application opens /vibe.
   cp app/pages/vibe.vue app/pages/index.vue
