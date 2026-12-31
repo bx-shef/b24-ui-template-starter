@@ -11,7 +11,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: vibecode-galaxy
+  # Only writes share the original deployment lock.
+  group: ${{ inputs.mode == 'inspect' && 'galaxy-inspect' || 'vibecode-test' }}
   cancel-in-progress: false
 jobs:
   build:
