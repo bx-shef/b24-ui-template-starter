@@ -28,6 +28,12 @@ outputs:
     description: Deployment operation ID
   warnings:
     description: Number of platform warnings
+  warningCategories:
+    description: JSON object mapping recognized warning categories to counts
+  unknownWarnings:
+    description: Number of unrecognized platform warnings
+  runtimeStatus:
+    description: Normalized runtime step status (ok, warning, error, skipped, absent or unknown)
 runs:
   using: node24
   main: scripts/vibecode.mjs

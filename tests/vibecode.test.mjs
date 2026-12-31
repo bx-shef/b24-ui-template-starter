@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { deploy, pack } from '../scripts/vibecode.mjs'
 
 const serverId = '11111111-2222-3333-4444-555555555555'
@@ -131,7 +132,9 @@ test('standalone confirms service start, health and the snapshot from this deplo
   const resource = { ...server, kind: 'STANDALONE', deployPort: 3000 }
   const started = { ...success, steps: [{ step: 'start', status: 'ok' }, success.steps[1]], source: { savedVersionId: 'v3' } }
   const { send } = gateway({ success: true, data: started }, resource)
-  assert.equal((await deploy(bundle, { ...options, galaxyId: undefined, baseVersionId: 'v2' }, send)).version, 'v3')
+  const result = await deploy(bundle, { ...options, galaxyId: undefined, baseVersionId: 'v2' }, send)
+  assert.equal(result.version, 'v3')
+  assert.equal(result.warnings, 0)
 })
 
 test('requires positive health evidence and refuses unsafe targets or missing environment', async () => {
@@ -266,4 +269,84 @@ test('Galaxy updates static and Nitro apps with full env and a private volume pe
     assert.equal(result.version, 'v2')
     if (env.CHAT_DATA_DIR) assert.deepEqual(config.dataDirs, ['/opt/data/b24-editor'])
   }
+})
+
+test('warning counts use one API array, preserve duplicates and normalize runtime status', async () => {
+  const messages = [
+    'SHOW_IN_BITRIX24_ALREADY_CHOSEN: ignored',
+    'AUTO-SLEEP POLICY: 15 minutes',
+    'displayName and description were not set on this deploy.',
+    'healthPath /api/health differs from appUrl /',
+    'AUTO-SLEEP POLICY: 20 minutes',
+    'runtime warning: see stdout',
+    'Deploy field "port" is 3000; your env.PORT was "9999" and was overridden',
+    'new warning', null, { code: 'AUTO-SLEEP POLICY:' }
+  ]
+  const data = { ...success, warnings: messages, steps: [...success.steps, { step: 'runtime', status: 'warning' }] }
+  const result = await deploy(bundle, options, gateway({ success: true, data }).send)
+  assert.equal(result.warnings, 10)
+  assert.equal(result.unknownWarnings, 3)
+  assert.equal(result.runtimeStatus, 'warning')
+  assert.deepEqual(JSON.parse(result.warningCategories), {
+    visibility: 1, auto_sleep: 2, catalog_metadata: 1, health_path: 1, runtime: 1, port_override: 1
+  })
+  const top = await deploy(bundle, options, gateway({ success: true, warnings: ['unknown'], data }).send)
+  assert.equal(top.warnings, 1)
+  assert.equal(top.unknownWarnings, 1)
+  assert.equal(top.warningCategories, '{}')
+})
+
+test('missing or malformed warnings do not fabricate diagnostics', async () => {
+  for (const warnings of [undefined, null, [], options.key]) {
+    const result = await deploy(bundle, options, gateway({ success: true, warnings, data: success }).send)
+    assert.equal(result.warnings, 0)
+    assert.equal(result.unknownWarnings, 0)
+    assert.equal(result.warningCategories, '{}')
+    assert.equal(result.runtimeStatus, 'absent')
+  }
+})
+
+test('Action never echoes warning payloads to logs, outputs or the job summary', (t) => {
+  const { dir } = fixture(t)
+  const output = join(dir, 'outputs')
+  const summary = join(dir, 'summary')
+  const secret = options.key + ' https://private.invalid/secret\r\n::error::injected\nhealth=forged'
+  const data = {
+    ...success, autoSaved: false, source: { savedVersionId: 'v7' },
+    steps: [{ step: 'start', status: 'ok' }, success.steps[1], { step: 'runtime', status: secret, stdout: secret }]
+  }
+  const response = { success: true, warnings: ['AUTO-SLEEP POLICY: ' + secret, secret, { message: secret }], data }
+  const target = { id: serverId, kind: 'STANDALONE', accessPolicy: 'OWNER_ONLY', displayName: 'owner/app' }
+  // Replace fetch before running the real Action entry point. No network or inherited credentials.
+  const mock = join(dir, 'mock.mjs')
+  writeFileSync(mock, `globalThis.fetch = async (_, init) => Response.json(init.method === 'POST'
+    ? ${JSON.stringify(response)} : ${JSON.stringify({ success: true, data: target })})`)
+  const script = fileURLToPath(new URL('../scripts/vibecode.mjs', import.meta.url))
+  const runAction = summaryPath => spawnSync(process.execPath, ['--import', mock, script], {
+    cwd: dir, encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: target.displayName,
+      GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summaryPath, INPUT_PROFILE: 'source',
+      INPUT_DEPLOY: 'true', INPUT_SERVER: serverId, VIBE_API_KEY: options.key,
+      VIBE_ENV_JSON: options.envJson
+    }
+  })
+  const { status, stdout, stderr } = runAction(summary)
+  assert.equal(status, 0)
+  const outputs = readFileSync(output, 'utf8')
+  const report = readFileSync(summary, 'utf8')
+  for (const text of [stdout, stderr, outputs, report]) {
+    assert.doesNotMatch(text, /vibe_api_|private\.invalid|::error::|forged|injected/)
+  }
+  assert.match(outputs, /^warnings=3$/m)
+  assert.match(outputs, /^warningCategories=\{"auto_sleep":1\}$/m)
+  assert.match(outputs, /^unknownWarnings=2$/m)
+  assert.match(outputs, /^runtimeStatus=unknown$/m)
+  assert.match(report, /"auto_sleep":1/)
+  assert.match(report, /не распознано — 2/)
+
+  const unavailable = runAction(dir)
+  assert.equal(unavailable.status, 0)
+  assert.match(unavailable.stderr, /Не удалось записать сводку/)
+  assert.doesNotMatch(unavailable.stderr, /vibe_api_|private\.invalid|::error::|forged|injected/)
 })
