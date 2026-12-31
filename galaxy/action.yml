@@ -1,0 +1,15 @@
+name: Bitrix24 VibeCode Galaxy
+description: Find the repository application on an existing Galaxy and deploy a prebuilt profile
+inputs:
+  host:
+    description: Exact Galaxy system name
+    required: true
+  profile:
+    description: Prebuilt profile in vibecode.json
+    default: nitro
+  mode:
+    description: Inspect with GET only, or deploy using VIBE_GALAXY_ID and VIBE_ENV_JSON
+    default: inspect
+runs:
+  using: node24
+  main: index.mjs
