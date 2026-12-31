@@ -24,7 +24,27 @@ export async function runGalaxy(env, send = fetch, build = pack) {
   requireValue(response.ok, 'Не удалось получить список ресурсов. Проверьте доступ к инфраструктуре')
   const { success, data } = await response.json()
   requireValue(success === true && Array.isArray(data), 'Недоступен список ресурсов')
-  const hosts = data.filter(item => item.kind === 'GALAXY' && item.name === hostName)
+  const galaxies = data.filter(item => item.kind === 'GALAXY')
+  const hosts = galaxies.filter(item => item.name === hostName)
+  if (!hosts.length && mode === 'inspect') {
+    const me = await send('https://vibecode.bitrix24.tech/v1/me', {
+      method: 'GET', redirect: 'error', signal: AbortSignal.timeout(30000), headers: { 'X-Api-Key': key }
+    })
+    requireValue(me.ok, 'Не удалось проверить режим размещения')
+    const account = await me.json()
+    const settings = account.success === true && account.data?.deployment
+    const placement = settings?.galaxyEnabled === false
+      ? 'Галактики отключены.'
+      : settings?.galaxyEnabled === true && settings.resolvedDeployMode === 'galaxies-only'
+        ? 'Включён режим «Сначала галактика».'
+        : 'Режим «Сначала галактика» не подтверждён.'
+    const reason = !galaxies.length
+      ? 'Ключ не видит ни одной Галактики.'
+      : galaxies.some(item => item.displayName === hostName)
+        ? 'Совпало только отображаемое имя. Проверьте системное имя хоста.'
+        : 'Ключ видит Галактики, но указанное системное имя не найдено.'
+    return placement + ' ' + reason + ' Цель не подтверждена. Ничего не создано.'
+  }
   requireValue(hosts.length === 1, 'Нужна одна доступная Галактика с указанным системным именем')
   const [host] = hosts
   requireValue(uuid.test(host.id) && !host.deletedAt && ['running', 'sleeping'].includes(host.status)

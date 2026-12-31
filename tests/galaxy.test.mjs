@@ -71,3 +71,25 @@ test('no infrastructure POST, fallback or overwrite when discovery or settings f
     assert.deepEqual(posts, [])
   }
 })
+
+test('inspect distinguishes an invisible host from a different system name without exposing resources', async () => {
+  const other = { ...host, name: 'private-system-name' }
+  for (const [list, expected] of [
+    [[old], /ни одной/], [[other], /системное имя не найдено/],
+    [[{ ...other, displayName: host.name }], /отображаемое имя/]
+  ]) {
+    const requests = []
+    const message = await runGalaxy({ ...env, INPUT_MODE: 'inspect' }, async (url, init) => {
+      assert.equal(init.method, 'GET')
+      requests.push(new URL(url).pathname)
+      const data = url.endsWith('/me')
+        ? { deployment: { galaxyEnabled: true, resolvedDeployMode: 'galaxies-only' } }
+        : list
+      return Response.json({ success: true, data })
+    })
+    assert.deepEqual(requests, ['/v1/infra/servers', '/v1/me'])
+    assert.match(message, /Включён режим/)
+    assert.match(message, expected)
+    assert.ok(!message.includes(other.name) && !message.includes(other.id))
+  }
+})
