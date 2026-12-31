@@ -11,7 +11,7 @@ import { forkUrl, installGuide, sourceUrl } from '../utils/starterResources'
       title="Стартовый шаблон Nuxt"
       description="Готовая основа приложения на Nuxt и Bitrix24 UI. Собирайте быстрые и доступные интерфейсы из компонентов библиотеки."
       :links="[{
-        label: 'Начать работу',
+        label: 'Как установить',
         color: 'air-primary',
         to: installGuide,
         target: '_blank',

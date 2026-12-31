@@ -24,6 +24,9 @@ async function verify(browser, width, colorScheme) {
       })
     }
     await visit('/')
+    const install = page.getByRole('link', { name: 'Как установить', exact: true })
+    assert.ok(await install.isVisible())
+    assert.equal(await install.getAttribute('href'), 'https://b24-ui.bx-shef.by/docs/getting-started/installation/nuxt/')
     const themeButton = page.locator('.starter-theme-switch')
     if (!(await page.locator('html').evaluate((html, theme) => html.classList.contains(theme), colorScheme))) {
       await themeButton.click()
