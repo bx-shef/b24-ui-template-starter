@@ -1,0 +1,78 @@
+name: Вайбкод — Галактика
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Проверить или выгрузить приложение
+        type: choice
+        options: [inspect, deploy]
+        default: inspect
+        required: true
+permissions:
+  contents: read
+concurrency:
+  # Only writes share the original deployment lock.
+  group: ${{ inputs.mode == 'inspect' && 'galaxy-inspect' || 'vibecode-test' }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm test
+      - run: npm ci
+      - run: |
+          printf '{"revision":"%s"}\n' "$GITHUB_SHA" > public/vibecode-build.json
+          cp public/vibecode-build.json server/vibecode-build.json
+          npm run build
+      - id: pack
+        uses: ./
+        with:
+          profile: nitro
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: starter-build
+          path: ${{ steps.pack.outputs.archive }}
+          retention-days: 3
+          if-no-files-found: error
+  deploy:
+    needs: build
+    environment: vibecode-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: starter-build
+          path: ${{ runner.temp }}
+      - name: Сверить main и ревизию приложения
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          mkdir .output
+          tar -xzf "$RUNNER_TEMP/vibecode.tgz" -C .output
+          jq -e --arg sha "$GITHUB_SHA" '.revision == $sha' .output/public/vibecode-build.json
+      - name: Проверить назначение в Галактике
+        uses: ./galaxy
+        env:
+          VIBE_API_KEY: ${{ secrets.VIBE_API_KEY }}
+          VIBE_GALAXY_ID: ${{ vars.VIBE_EXISTING_GALAXY_ID }}
+          VIBE_ENV_JSON: ${{ inputs.mode == 'deploy' && secrets.VIBE_GALAXY_ENV_JSON || '' }}
+        with:
+          host: ${{ vars.VIBE_GALAXY_NAME || 'b24-ui-templates' }}
+          mode: ${{ inputs.mode }}
+          profile: nitro

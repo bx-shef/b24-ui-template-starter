@@ -39,6 +39,9 @@
     "readdir-glob": {
       "minimatch": "11.0.31"
     },
-    "@bxshefby/icons-json": "$@bxshefby/icons-json"
+    "@bxshefby/icons-json": "$@bxshefby/icons-json",
+    "@vercel/nft": {
+      "glob": "15.0.20"
+    }
   }
 }
