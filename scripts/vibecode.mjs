@@ -77,6 +77,47 @@ function parseEnv(json, key) {
   return env
 }
 
+// Only emit labels defined here. Deploy warnings can include env values, URLs and log commands.
+const warningPatterns = [
+  ['visibility', /^SHOW_IN_BITRIX24_ALREADY_CHOSEN\b/],
+  ['auto_sleep', /^AUTO-SLEEP POLICY:/i],
+  ['catalog_metadata', /\b(?:displayName|description)\b.*\b(?:not set|not applied|already set)\b/i],
+  ['health_path', /\bhealthPath\b.*\bappUrl\b|\bappUrl\b.*\bhealthPath\b/i],
+  ['runtime', /\bruntime\b.*\b(?:warning|stdout)\b/i],
+  ['port_override', /\benv\.PORT\b.*\boverridden\b/i]
+]
+
+function diagnostics(warnings, steps) {
+  const counts = {}
+  let unknownWarnings = 0
+  for (const warning of warnings) {
+    const prefix = typeof warning === 'string' ? warning.slice(0, 512) : ''
+    const category = warningPatterns.find(([, pattern]) => pattern.test(prefix))?.[0]
+    if (category) counts[category] = (counts[category] ?? 0) + 1
+    else unknownWarnings++
+  }
+  const runtime = steps.find(step => step.step === 'runtime')
+  const runtimeStatus = !runtime ? 'absent'
+    : ['ok', 'warning', 'error', 'skipped'].includes(runtime.status) ? runtime.status : 'unknown'
+  return {
+    warnings: warnings.length,
+    warningCategories: JSON.stringify(counts),
+    unknownWarnings,
+    runtimeStatus
+  }
+}
+
+function writeDiagnostics(path, { warnings, warningCategories, unknownWarnings, runtimeStatus }) {
+  try {
+    appendFileSync(path,
+      `### Deploy API\n\nПредупреждений — ${warnings}, из них не распознано — ${unknownWarnings}. Шаг runtime — ${runtimeStatus}.\n\n`
+      + `Категории — \`${warningCategories}\`\n`)
+  } catch {
+    // Reporting must not prompt a retry of a successful deploy.
+    console.warn('Не удалось записать сводку Deploy API. Проверьте выходы шага.')
+  }
+}
+
 export async function deploy(bundle, options, send = fetch) {
   const { serverId, key, envJson, galaxyId } = options
   let { baseVersionId } = options
@@ -170,9 +211,11 @@ export async function deploy(bundle, options, send = fetch) {
     version = history?.data.versions?.find(item => item.sha256 === digest)?.versionId ?? ''
   }
   check(!version || /^v\d+$/.test(version), 'Неверная версия снимка')
-  return { url: url.origin, revision, version, health: health.status,
-    operation,
-    warnings: Array.isArray(warnings ?? data.warnings) ? (warnings ?? data.warnings).length : 0 }
+  const messages = Array.isArray(warnings) ? warnings : data.warnings
+  return {
+    url: url.origin, revision, version, health: health.status, operation,
+    ...diagnostics(Array.isArray(messages) ? messages : [], data.steps)
+  }
 }
 
 if (import.meta.main) {
@@ -195,6 +238,7 @@ if (import.meta.main) {
       if (!result.version) console.warn('Версия снимка не подтверждена. Проверьте историю сервера перед обновлением.')
       if (action) {
         for (const [name, value] of Object.entries(result)) appendFileSync(env.GITHUB_OUTPUT, name + '=' + value + '\n')
+        if (env.GITHUB_STEP_SUMMARY) writeDiagnostics(env.GITHUB_STEP_SUMMARY, result)
       }
     } else {
       if (action) {
